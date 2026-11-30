@@ -33,6 +33,7 @@ import com.ryosoftware.calls_blocker.data.repository.BlockSuggestionsRepository
 import com.ryosoftware.calls_blocker.data.repository.NumberRepository
 import com.ryosoftware.calls_blocker.receiver.SuggestionNotificationActionsReceiver
 import com.ryosoftware.calls_blocker.ui.activities.FindMyPhoneActivity
+import com.ryosoftware.calls_blocker.ui.isContact
 import com.ryosoftware.calls_blocker.ui.lookupContact
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -296,7 +297,8 @@ class PostServiceWorker @AssistedInject constructor(
                           reason != Reason.WHITELISTED_PREFIX &&
                           reason != Reason.ALLOWED_REPEATED_CALL &&
 
-                        settingsManager.shouldNotifyForReason(reason) -> {
+                        settingsManager.shouldNotifyForReason(reason) &&
+                        (settingsManager.notifyBlockedCallsFromContacts || !isContact(phoneNumber, applicationContext)) -> {
                     postBlockedNumberNotification(phoneNumber, reason, time)
                 }
             }

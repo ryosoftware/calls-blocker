@@ -130,6 +130,7 @@ class SettingsViewModel @Inject constructor(
     var rejectedWindowDays by settingsManager::rejectedWindowDays
     var notifyBlockedCallsByExactCoincidence by settingsManager::notifyBlockedCallsByExactCoincidence
     var notifyBlockedCallsByPrefix by settingsManager::notifyBlockedCallsByPrefix
+    var notifyBlockedCallsFromContacts by settingsManager::notifyBlockedCallsFromContacts
     var findMyPhoneEnabled by settingsManager::findMyPhoneEnabled
     var findMyPhonePhoneNumbers by settingsManager::findMyPhonePhoneNumbers
     var findMyPhoneCallCount by settingsManager::findMyPhoneCallCount

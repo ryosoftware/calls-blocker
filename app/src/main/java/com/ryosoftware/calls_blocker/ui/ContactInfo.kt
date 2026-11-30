@@ -21,6 +21,24 @@ data class ContactInfo(
     val name: String? = null,
 )
 
+fun isContact(phoneNumber: String, context: Context): Boolean {
+    if (phoneNumber.isEmpty() || ! context.hasReadContactsPermission()) return false
+
+    return try {
+        val lookupUri = Uri.withAppendedPath(
+            ContactsContract.PhoneLookup.CONTENT_FILTER_URI,
+            Uri.encode(phoneNumber)
+        )
+        context.contentResolver.query(
+            lookupUri,
+            arrayOf(ContactsContract.PhoneLookup._ID),
+            null, null, null
+        )?.use { it.count > 0 } ?: false
+    } catch (_: Exception) {
+        false
+    }
+}
+
 fun lookupContact(phoneNumber: String, context: Context): ContactInfo {
     if (phoneNumber.isEmpty() || ! context.hasReadContactsPermission()) return ContactInfo()
 

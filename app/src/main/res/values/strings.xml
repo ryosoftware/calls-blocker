@@ -193,6 +193,9 @@
     <string name="notify_blocked_calls_by_prefix">Notify blocked by prefix</string>
     <string name="notify_blocked_calls_by_prefix_description">Uncheck to stop receiving notifications about calls blocked from numbers you have added to the prefix-match block list</string>
 
+    <string name="notify_blocked_calls_from_contacts">Notify blocked calls from contacts</string>
+    <string name="notify_blocked_calls_from_contacts_description">Enable to receive notifications when a call from a number in your contacts is blocked</string>
+
     <string name="find_my_phone_background_permission_description">If this feature is not working properly, consider allowing the app to run in the background and to auto-start (these options are usually found within the \"Battery\" section).</string>
     <string name="find_my_phone_title">Find my phone</string>
     <string name="find_my_phone_description">Make your phone ring, even if it\'s on silent, when a preconfigured number calls repeatedly.\n\nThis is not a call blocking feature, but it can block calls.\n\nIt works as follows: when you receive a call from one of the preconfigured phone numbers, the call will either ring normally or be blocked according to your configured rules. However, if the conditions defined below (number of calls and the time interval between them) are met, the call will be automatically rejected and your phone will ring loudly.\n\nA new call from an authorized number will cancel the function.</string>

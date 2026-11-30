@@ -194,6 +194,9 @@
     <string name="notify_blocked_calls_by_prefix">Notificar bloqueadas por prefijo</string>
     <string name="notify_blocked_calls_by_prefix_description">Desmarque para no recibir notificaciones sobre llamadas bloqueadas por números que ha añadido a la lista de bloqueados por prefijo</string>
 
+    <string name="notify_blocked_calls_from_contacts">Notificar bloqueadas de contactos</string>
+    <string name="notify_blocked_calls_from_contacts_description">Actívelo para recibir notificaciones cuando se bloquee una llamada de un número de sus contactos</string>
+
     <string name="find_my_phone_background_permission_description">Si esta característica no está funcionando correctamente, considera permitir que la app pueda ejecutarse en segundo plano y que pueda iniciarse automáticamente (habitualmente estas opciones se encuentran dentro de la sección \"Batería\").</string>
     <string name="find_my_phone_title">Buscar mi teléfono</string>
     <string name="find_my_phone_description">Haz sonar tu teléfono, incluso si está en silencio, cuando un número preconfigurado te llame repetidamente.\n\nEsta no es una función de bloqueo de llamadas pero bloqueará llamadas.\n\nEl funcionamiento es el siguiente: Cuando reciba una llamada de alguno de los números preconfigurados, la llamada sonará normalmente o se bloqueará, según resulte de aplicar sus reglas de configuración; pero si se cumplen las reglas indicadas más abajo (número de llamadas e intervalo entre ellas), la llamada se rechazará automáticamente y su teléfono sonará fuertemente.\n\nUna nueva llamada desde un número autorizado cancelará la función.</string>

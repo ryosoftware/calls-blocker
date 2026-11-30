@@ -103,6 +103,7 @@ fun SettingsScreen(
     var defaultCountryIso by remember { mutableStateOf(viewModel.defaultCountryIso) }
     var notifyBlockedCallsByExactCoincidence by remember { mutableStateOf(viewModel.notifyBlockedCallsByExactCoincidence) }
     var notifyBlockedCallsByPrefix by remember { mutableStateOf(viewModel.notifyBlockedCallsByPrefix) }
+    var notifyBlockedCallsFromContacts by remember { mutableStateOf(viewModel.notifyBlockedCallsFromContacts) }
     val screeningEnabled by viewModel.isScreeningEnabled.collectAsState()
     var showDefaultCountryDialog by remember { mutableStateOf(false) }
     var isLoggingToFile by remember { mutableStateOf(viewModel.isLoggingToFile) }
@@ -680,6 +681,38 @@ fun SettingsScreen(
 
                     Switch(
                         checked = notifyBlockedCallsByPrefix,
+                        onCheckedChange = null
+                    )
+                }
+
+                Spacer(Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            notifyBlockedCallsFromContacts = !notifyBlockedCallsFromContacts
+                            viewModel.notifyBlockedCallsFromContacts = notifyBlockedCallsFromContacts
+                        },
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.notify_blocked_calls_from_contacts),
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+
+                        Text(
+                            text = stringResource(R.string.notify_blocked_calls_from_contacts_description),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    Spacer(Modifier.width(24.dp))
+
+                    Switch(
+                        checked = notifyBlockedCallsFromContacts,
                         onCheckedChange = null
                     )
                 }

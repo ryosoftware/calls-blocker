@@ -8,6 +8,8 @@
     <bool name="skip_missed_call_notification_default">false</bool>
     <bool name="silence_instead_of_hangup_default">false</bool>
 
+    <bool name="notify_blocked_from_contacts_default">false</bool>
+
     <integer name="repeated_call_count_default">3</integer>
     <integer name="repeated_call_window_minutes_default">5</integer>
 
