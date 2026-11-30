@@ -262,8 +262,8 @@ class SettingsManager(private val context: Context) {
     var notCalledWindowDays by intPref(KEY_BLOCK_NOT_CALLED_WINDOW_DAYS, context.resources.getInteger(R.integer.not_called_window_days_default))
     var blockRejected by booleanPref(KEY_BLOCK_REJECTED, false)
     var rejectedWindowDays by intPref(KEY_BLOCK_REJECTED_WINDOW_DAYS, context.resources.getInteger(R.integer.rejected_window_days_default))
-    var notifyBlockedCallsByExactCoincidence by booleanPref(KEY_NOTIFY_BLOCKED_BY_EXACT, true)
-    var notifyBlockedCallsByPrefix by booleanPref(KEY_NOTIFY_BLOCKED_BY_PREFIX, true)
+    var notifyBlockedCallsByExactCoincidence by booleanPref(KEY_NOTIFY_BLOCKED_BY_EXACT, context.resources.getBoolean(R.bool.notify_blocked_by_exact_default))
+    var notifyBlockedCallsByPrefix by booleanPref(KEY_NOTIFY_BLOCKED_BY_PREFIX, context.resources.getBoolean(R.bool.notify_blocked_by_prefix_default))
     var notifyBlockedCallsFromContacts by booleanPref(KEY_NOTIFY_BLOCKED_FROM_CONTACTS, context.resources.getBoolean(R.bool.notify_blocked_from_contacts_default))
 
     fun shouldNotifyForReason(reason: Reason): Boolean {
