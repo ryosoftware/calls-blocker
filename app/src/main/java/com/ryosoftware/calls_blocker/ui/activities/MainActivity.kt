@@ -447,15 +447,13 @@ fun CallsBlockerApp(
             composable(Screen.BlockList.route) {
                 NumbersListScreen(
                     countryNameProvider = countryNameProvider,
-                    defaultCountryIso = settingsManager.defaultCountryIso,
                     onMultiSelect = { count, allSelected, onClose, onSelectAll, onDelete ->
                         selectionCount = count
                         selectionAllSelected = allSelected
                         selectionOnClose = onClose
                         selectionOnSelectAll = onSelectAll
                         selectionOnDelete = onDelete
-                    },
-                    settingsManager = settingsManager
+                    }
                 )
             }
             composable(Screen.History.route) {

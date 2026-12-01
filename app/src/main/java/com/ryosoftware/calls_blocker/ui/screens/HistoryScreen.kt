@@ -10,11 +10,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.ryosoftware.calls_blocker.data.db.HistoryEntry
+import com.ryosoftware.calls_blocker.ui.components.DeletingDialog
 import com.ryosoftware.calls_blocker.ui.screens.history.ActionConfirmDialog
 import com.ryosoftware.calls_blocker.ui.screens.history.BlockHiddenDialog
 import com.ryosoftware.calls_blocker.ui.screens.history.DeleteEntryDialog
 import com.ryosoftware.calls_blocker.ui.screens.history.DeleteSelectedEntriesDialog
-import com.ryosoftware.calls_blocker.ui.screens.history.DeletingDialog
 import com.ryosoftware.calls_blocker.ui.screens.history.HistoryAction
 import com.ryosoftware.calls_blocker.ui.screens.history.HistoryList
 import com.ryosoftware.calls_blocker.ui.screens.history.UnblockHiddenDialog

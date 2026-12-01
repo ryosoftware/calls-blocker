@@ -8,7 +8,6 @@ import com.ryosoftware.calls_blocker.data.db.Action
 import com.ryosoftware.calls_blocker.data.db.Number
 import com.ryosoftware.calls_blocker.data.db.Type
 import com.ryosoftware.calls_blocker.data.repository.NumberRepository
-import com.ryosoftware.calls_blocker.Logger
 import com.ryosoftware.calls_blocker.data.SettingsManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,7 +22,7 @@ import javax.inject.Inject
 class NumbersViewModel @Inject constructor(
     private val repo: NumberRepository,
     private val countryNameProvider: CountryNameProvider,
-    val logger: Logger,
+    private val settingsManager: SettingsManager,
 ) : ViewModel() {
     val blockedNumbersCount: StateFlow<Int> = repo.blockedNumbersCount
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
@@ -45,6 +44,23 @@ class NumbersViewModel @Inject constructor(
 
     private val _isDeleting = MutableStateFlow(false)
     val isDeleting: StateFlow<Boolean> = _isDeleting.asStateFlow()
+
+    private val _findMyPhoneNumbers = MutableStateFlow(parseFindMyPhoneNumbers(settingsManager.findMyPhonePhoneNumbers))
+    val findMyPhoneNumbers: StateFlow<Set<String>> = _findMyPhoneNumbers.asStateFlow()
+
+    private val _defaultCountryIso = MutableStateFlow(settingsManager.defaultCountryIso)
+    val defaultCountryIso: StateFlow<String> = _defaultCountryIso.asStateFlow()
+
+    fun refreshFromSettings() {
+        _findMyPhoneNumbers.value = parseFindMyPhoneNumbers(settingsManager.findMyPhonePhoneNumbers)
+        _defaultCountryIso.value = settingsManager.defaultCountryIso
+    }
+
+    private fun parseFindMyPhoneNumbers(value: String): Set<String> =
+        value
+            .split(",")
+            .map { it.trim() }
+            .toSet()
 
     sealed class AddNumberError {
         data object DuplicateExact : AddNumberError()

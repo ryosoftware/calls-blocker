@@ -1,6 +1,5 @@
 package com.ryosoftware.calls_blocker.ui.screens.history
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,7 +7,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -65,24 +63,6 @@ internal fun DeleteSelectedEntriesDialog(
                 Text(stringResource(R.string.cancel))
             }
         }
-    )
-}
-
-@Composable
-internal fun DeletingDialog() {
-    AlertDialog(
-        onDismissRequest = { },
-        title = { Text(stringResource(R.string.deleting_title)) },
-        text = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                CircularProgressIndicator()
-                Text(stringResource(R.string.deleting_message))
-            }
-        },
-        confirmButton = {}
     )
 }
 
