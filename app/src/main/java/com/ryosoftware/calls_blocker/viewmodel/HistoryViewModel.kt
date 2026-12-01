@@ -47,7 +47,17 @@ class HistoryViewModel @Inject constructor(
         private const val PAGE_SIZE = 100
     }
 
-    var blockHidden by settingsManager::blockHidden
+    private val _blockHidden = MutableStateFlow(settingsManager.blockHidden)
+    val blockHidden: StateFlow<Boolean> = _blockHidden.asStateFlow()
+
+    fun updateBlockHidden(value: Boolean) {
+        settingsManager.blockHidden = value
+        _blockHidden.value = value
+    }
+
+    fun refreshBlockHidden() {
+        _blockHidden.value = settingsManager.blockHidden
+    }
 
     private val searchQuery = MutableStateFlow("")
     private val loadedCount = MutableStateFlow(PAGE_SIZE)
