@@ -23,6 +23,8 @@ import com.ryosoftware.calls_blocker.R
 fun OtherOptionsSection(
     historyRetentionDays: Int,
     onHistoryRetentionClick: () -> Unit,
+    startTabLabel: String,
+    onStartTabClick: () -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -60,6 +62,36 @@ fun OtherOptionsSection(
                     } else {
                         pluralStringResource(R.plurals.history_retention_days, historyRetentionDays, historyRetentionDays)
                     },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onStartTabClick),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.start_tab_title),
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+
+                    Text(
+                        text = stringResource(R.string.start_tab_description),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Spacer(Modifier.width(24.dp))
+
+                Text(
+                    text = startTabLabel,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary
                 )

@@ -72,6 +72,7 @@ import com.ryosoftware.calls_blocker.data.importexport.ImportOptions
 import com.ryosoftware.calls_blocker.data.importexport.ImportResult
 import com.ryosoftware.calls_blocker.data.db.Reason
 import com.ryosoftware.calls_blocker.data.db.Reason.Companion.toString
+import com.ryosoftware.calls_blocker.navigation.Screen
 import com.ryosoftware.calls_blocker.ui.screens.settings.BackupSection
 import com.ryosoftware.calls_blocker.ui.screens.settings.BehaviorAndNotificationsSection
 import com.ryosoftware.calls_blocker.ui.screens.settings.CallScreeningStatusCard
@@ -104,6 +105,7 @@ fun SettingsScreen(
     var findMyPhoneCallCount by remember { mutableIntStateOf(uiState.findMyPhoneCallCount) }
     var findMyPhoneWindowMinutes by remember { mutableIntStateOf(uiState.findMyPhoneWindowMinutes) }
     var showHistoryRetentionDialog by remember { mutableStateOf(false) }
+    var showStartTabDialog by remember { mutableStateOf(false) }
     var showReadContactsPermissionRationale by remember { mutableStateOf(false) }
     var showReadCallLogRationale by remember { mutableStateOf(false) }
     var showPostNotificationsRationale by remember { mutableStateOf(false) }
@@ -338,6 +340,17 @@ fun SettingsScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    val startTabOptions = listOf(
+        "" to R.string.start_tab_last,
+        Screen.BlockList.route to R.string.nav_block_list,
+        Screen.History.route to R.string.nav_history,
+        Screen.Settings.route to R.string.nav_settings,
+    )
+    val startTabLabel = stringResource(
+        startTabOptions.firstOrNull { it.first == uiState.startTab }?.second
+            ?: R.string.start_tab_last
+    )
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -546,6 +559,8 @@ fun SettingsScreen(
         OtherOptionsSection(
             historyRetentionDays = uiState.historyRetentionDays,
             onHistoryRetentionClick = { showHistoryRetentionDialog = true },
+            startTabLabel = startTabLabel,
+            onStartTabClick = { showStartTabDialog = true },
         )
 
         if ((!notificationPermissionGranted) || (!batteryOptimizationGranted)) {
@@ -660,6 +675,42 @@ fun SettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showHistoryRetentionDialog = false }) {
+                    Text(stringResource(R.string.ok))
+                }
+            }
+        )
+    }
+
+    if (showStartTabDialog) {
+        AlertDialog(
+            onDismissRequest = { showStartTabDialog = false },
+            title = { Text(stringResource(R.string.start_tab_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    startTabOptions.forEach { (value, labelRes) ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    viewModel.updateStartTab(value)
+                                    showStartTabDialog = false
+                                },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = uiState.startTab == value,
+                                onClick = null
+                            )
+
+                            Spacer(Modifier.width(8.dp))
+
+                            Text(stringResource(labelRes))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showStartTabDialog = false }) {
                     Text(stringResource(R.string.ok))
                 }
             }

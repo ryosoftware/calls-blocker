@@ -319,6 +319,9 @@
     <string name="history_retention_title">History retention</string>
     <string name="history_retention_description">Delete call history older than the selected period.</string>
     <string name="history_retention_unlimited">Keep forever</string>
+    <string name="start_tab_title">Startup tab</string>
+    <string name="start_tab_description">Choose which tab opens when the app starts.</string>
+    <string name="start_tab_last">Last opened tab</string>
 
     <!-- Backup & Restore -->
     <string name="settings_backup_title">Settings</string>

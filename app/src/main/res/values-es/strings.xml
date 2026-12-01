@@ -320,6 +320,9 @@
     <string name="history_retention_title">Retención del historial</string>
     <string name="history_retention_description">Elimina el historial anterior al periodo seleccionado.</string>
     <string name="history_retention_unlimited">Conservar siempre</string>
+    <string name="start_tab_title">Pestaña al iniciar</string>
+    <string name="start_tab_description">Elige qué pestaña se abre al iniciar la app.</string>
+    <string name="start_tab_last">Última pestaña abierta</string>
 
     <!-- Backup & Restore -->
     <string name="settings_backup_title">Configuración</string>

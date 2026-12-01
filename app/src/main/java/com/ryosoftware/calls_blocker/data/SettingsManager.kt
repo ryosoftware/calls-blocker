@@ -62,6 +62,7 @@ class SettingsManager(private val context: Context) {
         private const val KEY_LOGGING_TO_FILE_ENABLED = "logging-to-file"
         private const val KEY_DIALOG_DISMISSED = "screening-dialog-dismissed"
         private const val KEY_LAST_ACTIVE_TAB = "last-active-tab"
+        private const val KEY_START_TAB = "start-tab"
         private const val KEY_HISTORY_RETENTION_DAYS = "history-retention-days"
     }
 
@@ -229,6 +230,7 @@ class SettingsManager(private val context: Context) {
     }
 
     var lastActiveTab by stringPref(KEY_LAST_ACTIVE_TAB)
+    var startTab by stringPref(KEY_START_TAB)
     var contactsPermissionRequested by booleanPref(KEY_CONTACTS_PERMISSION_REQUESTED, false)
     var callsLogPermissionRequested by booleanPref(KEY_CALLS_LOG_PERMISSION_REQUESTED, false)
     var notificationsPermissionRequested by booleanPref(KEY_NOTIFICATIONS_PERMISSION_REQUESTED, false)

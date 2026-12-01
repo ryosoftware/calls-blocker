@@ -196,11 +196,15 @@ fun CallsBlockerApp(
 
     val startRoute = remember {
         val intent = (context as? Activity)?.intent
+        val configuredTab = settingsManager.startTab
+            .takeIf { tab -> bottomNavItems.any { it.route == tab } }
         when {
             intent?.getBooleanExtra(EXTRA_OPEN_HISTORY, false) == true -> {
                 intent.removeExtra(EXTRA_OPEN_HISTORY)
                 Screen.History.route
             }
+
+            configuredTab != null -> configuredTab
 
             else -> settingsManager.lastActiveTab.ifEmpty { Screen.Settings.route }
         }

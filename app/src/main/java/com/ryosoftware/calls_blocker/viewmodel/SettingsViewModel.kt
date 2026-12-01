@@ -86,6 +86,7 @@ data class SettingsUiState(
     val blockRejected: Boolean,
     val rejectedWindowDays: Int,
     val historyRetentionDays: Int,
+    val startTab: String,
     val notifyBlockedCallsByExactCoincidence: Boolean,
     val notifyBlockedCallsByPrefix: Boolean,
     val notifySuggestionsFromContacts: Boolean,
@@ -159,6 +160,7 @@ class SettingsViewModel @Inject constructor(
         blockRejected = settingsManager.blockRejected,
         rejectedWindowDays = settingsManager.rejectedWindowDays,
         historyRetentionDays = settingsManager.historyRetentionDays,
+        startTab = settingsManager.startTab,
         notifyBlockedCallsByExactCoincidence = settingsManager.notifyBlockedCallsByExactCoincidence,
         notifyBlockedCallsByPrefix = settingsManager.notifyBlockedCallsByPrefix,
         notifySuggestionsFromContacts = settingsManager.notifySuggestionsFromContacts,
@@ -382,6 +384,11 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             historyRepository.prune(days)
         }
+    }
+
+    fun updateStartTab(value: String) {
+        settingsManager.startTab = value
+        refreshUiState()
     }
     fun isInScheduleBlock(): Boolean = scheduleRuleRepository.isInScheduleBlock()
 
