@@ -31,9 +31,13 @@ class CommaSeparatedImporter(private val logger: Logger) : Importer {
                     inQuotes = !inQuotes
                 }
 
-                this[i] == ',' && !inQuotes -> {
+                !inQuotes && (this[i] == ',' || this[i] == '\n' || this[i] == '\r') -> {
                     result += current.toString()
                     current.clear()
+
+                    if (this[i] == '\r' && i + 1 < length && this[i + 1] == '\n') {
+                        i++
+                    }
                 }
 
                 else -> current.append(this[i])

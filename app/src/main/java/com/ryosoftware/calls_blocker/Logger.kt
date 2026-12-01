@@ -58,27 +58,32 @@ class FileLogger @Inject constructor(
         encodeDefaults = true
     }
 
+    private val lock = Any()
     private val buffer = mutableListOf<String>()
     private var inMemory = false
 
     override fun startInMemory(): Boolean {
-        val currentlyInMemory = inMemory
-        inMemory = true
-        return !currentlyInMemory
+        synchronized(lock) {
+            val currentlyInMemory = inMemory
+            inMemory = true
+            return !currentlyInMemory
+        }
     }
 
     override fun resumeToFile() {
-        inMemory = false
-        try {
-            if (buffer.isNotEmpty() && settingsManager.isLoggingToFile) {
-                val file = getLogFile()
-                file.appendText(buffer.joinToString("\n") + "\n")
-                _logFileTime.value = System.currentTimeMillis()
+        synchronized(lock) {
+            inMemory = false
+            try {
+                if (buffer.isNotEmpty() && settingsManager.isLoggingToFile) {
+                    val file = getLogFile()
+                    file.appendText(buffer.joinToString("\n") + "\n")
+                    _logFileTime.value = System.currentTimeMillis()
+                }
+            } catch (e: Exception) {
+                Log.e(BuildConfig.TAG, e.toString())
+            } finally {
+                buffer.clear()
             }
-        } catch (e: Exception) {
-            Log.e(BuildConfig.TAG, e.toString())
-        } finally {
-            buffer.clear()
         }
     }
 
@@ -93,15 +98,14 @@ class FileLogger @Inject constructor(
             Log.d(BuildConfig.TAG, toPrintableString(message, false, phoneNumber, normalizedPhoneNumber, time))
         }
 
-        if (settingsManager.isLoggingToFile) {
-            if (inMemory) {
-                val logEntry = LogEntry(timestamp = System.currentTimeMillis(), phoneNumber = phoneNumber, normalizedPhoneNumber = normalizedPhoneNumber, time=time, message = message)
-                val line = json.encodeToString(LogEntry.serializer(), logEntry)
-                synchronized(buffer) {
-                    buffer.add(line)
+        synchronized(lock) {
+            if (settingsManager.isLoggingToFile) {
+                if (inMemory) {
+                    val logEntry = LogEntry(timestamp = System.currentTimeMillis(), phoneNumber = phoneNumber, normalizedPhoneNumber = normalizedPhoneNumber, time=time, message = message)
+                    buffer.add(json.encodeToString(LogEntry.serializer(), logEntry))
+                } else {
+                    writeLogToFile(message, phoneNumber, normalizedPhoneNumber, time)
                 }
-            } else {
-                writeLogToFile(message, phoneNumber, normalizedPhoneNumber, time)
             }
         }
     }
@@ -132,21 +136,23 @@ class FileLogger @Inject constructor(
                 val dateFormat = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM)
                 val timeFormat = DateFormat.getTimeInstance(DateFormat.MEDIUM)
 
-                getLogFile().useLines { lines ->
-                    lines
-                        .filter { it.isNotBlank() }
-                        .mapNotNull { line ->
-                            runCatching {
-                                json.decodeFromString<LogEntry>(line)
-                            }.getOrNull()
-                        }
-                        .map { entry ->
-                            val date = dateFormat.format(Date(entry.timestamp))
-                            val message = toPrintableString(entry.message, maskPhoneNumbers, entry.phoneNumber, entry.normalizedPhoneNumber, entry.time, timeFormat)
+                synchronized(lock) {
+                    getLogFile().useLines { lines ->
+                        lines
+                            .filter { it.isNotBlank() }
+                            .mapNotNull { line ->
+                                runCatching {
+                                    json.decodeFromString<LogEntry>(line)
+                                }.getOrNull()
+                            }
+                            .map { entry ->
+                                val date = dateFormat.format(Date(entry.timestamp))
+                                val message = toPrintableString(entry.message, maskPhoneNumbers, entry.phoneNumber, entry.normalizedPhoneNumber, entry.time, timeFormat)
 
-                            "$date $message"
-                        }
-                        .toList()
+                                "$date $message"
+                            }
+                            .toList()
+                    }
                 }
             } catch (e: Exception) {
                 Log.e(BuildConfig.TAG, e.toString())
