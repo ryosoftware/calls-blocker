@@ -10,7 +10,7 @@
 
     <bool name="notify_blocked_by_exact_default">true</bool>
     <bool name="notify_blocked_by_prefix_default">true</bool>
-    <bool name="notify_blocked_from_contacts_default">false</bool>
+    <bool name="notify_suggestions_from_contacts_default">false</bool>
 
     <integer name="repeated_call_count_default">3</integer>
     <integer name="repeated_call_window_minutes_default">5</integer>

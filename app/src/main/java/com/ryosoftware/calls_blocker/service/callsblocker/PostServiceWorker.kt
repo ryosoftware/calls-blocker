@@ -287,7 +287,8 @@ class PostServiceWorker @AssistedInject constructor(
                 reason == Reason.NONE &&
                           phoneNumber.isNotEmpty() &&
                           !blockSuggestionsRepository.isAdded(phoneNumber) &&
-                          !numberRepository.isIncomingAddedExact(phoneNumber) -> {
+                          !numberRepository.isIncomingAddedExact(phoneNumber) &&
+                          (settingsManager.notifySuggestionsFromContacts || !isContact(phoneNumber, applicationContext)) -> {
                     postSuggestionNotification(phoneNumber, time)
                 }
 
@@ -297,8 +298,7 @@ class PostServiceWorker @AssistedInject constructor(
                           reason != Reason.WHITELISTED_PREFIX &&
                           reason != Reason.ALLOWED_REPEATED_CALL &&
 
-                        settingsManager.shouldNotifyForReason(reason) &&
-                        (settingsManager.notifyBlockedCallsFromContacts || !isContact(phoneNumber, applicationContext)) -> {
+                        settingsManager.shouldNotifyForReason(reason) -> {
                     postBlockedNumberNotification(phoneNumber, reason, time)
                 }
             }

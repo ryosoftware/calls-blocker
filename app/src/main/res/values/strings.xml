@@ -193,8 +193,8 @@
     <string name="notify_blocked_calls_by_prefix">Notify blocked by prefix</string>
     <string name="notify_blocked_calls_by_prefix_description">Uncheck to stop receiving notifications about calls blocked from numbers you have added to the prefix-match block list</string>
 
-    <string name="notify_blocked_calls_from_contacts">Notify blocked calls from contacts</string>
-    <string name="notify_blocked_calls_from_contacts_description">Enable to receive notifications when a call from a number in your contacts is blocked</string>
+    <string name="notify_suggestions_from_contacts">Suggest blocking calls from contacts</string>
+    <string name="notify_suggestions_from_contacts_description">Uncheck to stop receiving blocking suggestion notifications when you get a call from a number that is in your contacts list</string>
 
     <string name="find_my_phone_background_permission_description">If this feature is not working properly, consider allowing the app to run in the background and to auto-start (these options are usually found within the \"Battery\" section).</string>
     <string name="find_my_phone_title">Find my phone</string>
