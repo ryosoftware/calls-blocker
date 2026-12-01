@@ -135,12 +135,12 @@ class Main : Application(), Configuration.Provider {
         createNotificationChannel(
             NOTIFICATION_CHANNEL_ID,
             R.string.notification_channel_name,
-            NotificationManager.IMPORTANCE_DEFAULT
+            NotificationManager.IMPORTANCE_HIGH
         )
         createNotificationChannel(
             SUGGESTION_CHANNEL_ID,
             R.string.notification_suggestion_channel_name,
-            NotificationManager.IMPORTANCE_DEFAULT
+            NotificationManager.IMPORTANCE_HIGH
         )
         createNotificationChannel(
             FIND_MY_PHONE_CHANNEL_ID,
