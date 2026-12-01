@@ -54,6 +54,49 @@ sealed interface BackupEvent {
     data class Error(val message: String) : BackupEvent
 }
 
+data class SettingsUiState(
+    val isLoggingToFile: Boolean,
+    val blockUnknown: Boolean,
+    val blockHidden: Boolean,
+    val blockAll: Boolean,
+    val blockAllUntil: Long,
+    val blockWhenDnd: Boolean,
+    val blockWhenDndPaused: Boolean,
+    val blockWhenDndOnlyAlarmsOrSilent: Boolean,
+    val scheduleBlockingPausedUntil: Long,
+    val blockInternational: Boolean,
+    val allowedCountryIsos: String,
+    val contactsPermissionRequested: Boolean,
+    val callsLogPermissionRequested: Boolean,
+    val notificationsPermissionRequested: Boolean,
+    val skipCallLog: Boolean,
+    val skipMissedCallNotification: Boolean,
+    val silenceInsteadOfHangup: Boolean,
+    val defaultCountryIso: String,
+    val blockGroups: Boolean,
+    val blockedGroupIds: String,
+    val blockRepeated: Boolean,
+    val repeatedCallCount: Int,
+    val repeatedCallWindowMinutes: Int,
+    val allowRepeated: Boolean,
+    val allowRepeatedCallCount: Int,
+    val allowRepeatedCallWindowMinutes: Int,
+    val blockNotCalled: Boolean,
+    val notCalledWindowDays: Int,
+    val blockRejected: Boolean,
+    val rejectedWindowDays: Int,
+    val historyRetentionDays: Int,
+    val notifyBlockedCallsByExactCoincidence: Boolean,
+    val notifyBlockedCallsByPrefix: Boolean,
+    val notifySuggestionsFromContacts: Boolean,
+    val findMyPhoneEnabled: Boolean,
+    val findMyPhonePhoneNumbers: String,
+    val findMyPhoneCallCount: Int,
+    val findMyPhoneWindowMinutes: Int,
+    val findMyPhoneRingtoneUri: String,
+    val findMyPhoneVibrationPattern: String,
+)
+
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val settingsManager: SettingsManager,
@@ -80,6 +123,149 @@ class SettingsViewModel @Inject constructor(
 
     private val _backupEvent = MutableSharedFlow<BackupEvent>()
     val backupEvent: SharedFlow<BackupEvent> = _backupEvent.asSharedFlow()
+
+    private val _uiState = MutableStateFlow(snapshot())
+    val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
+
+    private fun snapshot() = SettingsUiState(
+        isLoggingToFile = settingsManager.isLoggingToFile,
+        blockUnknown = settingsManager.blockUnknown,
+        blockHidden = settingsManager.blockHidden,
+        blockAll = settingsManager.blockAll,
+        blockAllUntil = settingsManager.blockAllUntil,
+        blockWhenDnd = settingsManager.blockWhenDnd,
+        blockWhenDndPaused = settingsManager.blockWhenDndPaused,
+        blockWhenDndOnlyAlarmsOrSilent = settingsManager.blockWhenDndOnlyAlarmsOrSilent,
+        scheduleBlockingPausedUntil = settingsManager.scheduleBlockingPausedUntil,
+        blockInternational = settingsManager.blockInternational,
+        allowedCountryIsos = settingsManager.allowedCountryIsos,
+        contactsPermissionRequested = settingsManager.contactsPermissionRequested,
+        callsLogPermissionRequested = settingsManager.callsLogPermissionRequested,
+        notificationsPermissionRequested = settingsManager.notificationsPermissionRequested,
+        skipCallLog = settingsManager.skipCallLog,
+        skipMissedCallNotification = settingsManager.skipMissedCallNotification,
+        silenceInsteadOfHangup = settingsManager.silenceInsteadOfHangup,
+        defaultCountryIso = settingsManager.defaultCountryIso,
+        blockGroups = settingsManager.blockGroups,
+        blockedGroupIds = settingsManager.blockedGroupIds,
+        blockRepeated = settingsManager.blockRepeated,
+        repeatedCallCount = settingsManager.repeatedCallCount,
+        repeatedCallWindowMinutes = settingsManager.repeatedCallWindowMinutes,
+        allowRepeated = settingsManager.allowRepeated,
+        allowRepeatedCallCount = settingsManager.allowRepeatedCallCount,
+        allowRepeatedCallWindowMinutes = settingsManager.allowRepeatedCallWindowMinutes,
+        blockNotCalled = settingsManager.blockNotCalled,
+        notCalledWindowDays = settingsManager.notCalledWindowDays,
+        blockRejected = settingsManager.blockRejected,
+        rejectedWindowDays = settingsManager.rejectedWindowDays,
+        historyRetentionDays = settingsManager.historyRetentionDays,
+        notifyBlockedCallsByExactCoincidence = settingsManager.notifyBlockedCallsByExactCoincidence,
+        notifyBlockedCallsByPrefix = settingsManager.notifyBlockedCallsByPrefix,
+        notifySuggestionsFromContacts = settingsManager.notifySuggestionsFromContacts,
+        findMyPhoneEnabled = settingsManager.findMyPhoneEnabled,
+        findMyPhonePhoneNumbers = settingsManager.findMyPhonePhoneNumbers,
+        findMyPhoneCallCount = settingsManager.findMyPhoneCallCount,
+        findMyPhoneWindowMinutes = settingsManager.findMyPhoneWindowMinutes,
+        findMyPhoneRingtoneUri = settingsManager.findMyPhoneRingtoneUri,
+        findMyPhoneVibrationPattern = settingsManager.findMyPhoneVibrationPattern,
+    )
+
+    fun refreshUiState() {
+        _uiState.value = snapshot()
+    }
+
+    fun updateIsLoggingToFile(value: Boolean) {
+        settingsManager.isLoggingToFile = value
+        refreshUiState()
+    }
+
+    fun updateSkipCallLog(value: Boolean) {
+        settingsManager.skipCallLog = value
+        refreshUiState()
+    }
+
+    fun updateSkipMissedCallNotification(value: Boolean) {
+        settingsManager.skipMissedCallNotification = value
+        refreshUiState()
+    }
+
+    fun updateSilenceInsteadOfHangup(value: Boolean) {
+        settingsManager.silenceInsteadOfHangup = value
+        refreshUiState()
+    }
+
+    fun updateDefaultCountryIso(value: String) {
+        settingsManager.defaultCountryIso = value
+        refreshUiState()
+    }
+
+    fun updateNotifyBlockedCallsByExactCoincidence(value: Boolean) {
+        settingsManager.notifyBlockedCallsByExactCoincidence = value
+        refreshUiState()
+    }
+
+    fun updateNotifyBlockedCallsByPrefix(value: Boolean) {
+        settingsManager.notifyBlockedCallsByPrefix = value
+        refreshUiState()
+    }
+
+    fun updateNotifySuggestionsFromContacts(value: Boolean) {
+        settingsManager.notifySuggestionsFromContacts = value
+        refreshUiState()
+    }
+
+    fun updateFindMyPhoneEnabled(value: Boolean) {
+        settingsManager.findMyPhoneEnabled = value
+        refreshUiState()
+    }
+
+    fun updateFindMyPhonePhoneNumbers(value: String) {
+        settingsManager.findMyPhonePhoneNumbers = value
+        refreshUiState()
+    }
+
+    fun updateFindMyPhoneCallCount(value: Int) {
+        settingsManager.findMyPhoneCallCount = value
+        refreshUiState()
+    }
+
+    fun updateFindMyPhoneWindowMinutes(value: Int) {
+        settingsManager.findMyPhoneWindowMinutes = value
+        refreshUiState()
+    }
+
+    fun updateFindMyPhoneRingtoneUri(value: String) {
+        settingsManager.findMyPhoneRingtoneUri = value
+        refreshUiState()
+    }
+
+    fun updateFindMyPhoneVibrationPattern(value: String) {
+        settingsManager.findMyPhoneVibrationPattern = value
+        refreshUiState()
+    }
+
+    fun updateContactsPermissionRequested(value: Boolean) {
+        settingsManager.contactsPermissionRequested = value
+        refreshUiState()
+    }
+
+    fun updateCallsLogPermissionRequested(value: Boolean) {
+        settingsManager.callsLogPermissionRequested = value
+        refreshUiState()
+    }
+
+    fun updateNotificationsPermissionRequested(value: Boolean) {
+        settingsManager.notificationsPermissionRequested = value
+        refreshUiState()
+    }
+
+    fun onBlockAllChanged(blockAll: Boolean, blockAllUntil: Long? = null) {
+        settingsManager.blockAll = blockAll
+        if (blockAllUntil != null) {
+            settingsManager.blockAllUntil = blockAllUntil
+        }
+        refreshUiState()
+    }
 
     @Inject
     lateinit var callScreeningLogic: Logic
@@ -136,6 +322,7 @@ class SettingsViewModel @Inject constructor(
 
     fun updateHistoryRetentionDays(days: Int) {
         settingsManager.historyRetentionDays = days
+        refreshUiState()
         viewModelScope.launch {
             historyRepository.prune(days)
         }

@@ -30,12 +30,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,7 +42,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -63,7 +60,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.ryosoftware.calls_blocker.BuildConfig
 import com.ryosoftware.calls_blocker.Main.Companion.hasPostNotificationsPermission
 import com.ryosoftware.calls_blocker.Main.Companion.hasReadCallLogPermission
 import com.ryosoftware.calls_blocker.Main.Companion.hasReadContactsPermission
@@ -76,8 +72,13 @@ import com.ryosoftware.calls_blocker.data.importexport.ImportOptions
 import com.ryosoftware.calls_blocker.data.importexport.ImportResult
 import com.ryosoftware.calls_blocker.data.db.Reason
 import com.ryosoftware.calls_blocker.data.db.Reason.Companion.toString
+import com.ryosoftware.calls_blocker.ui.screens.settings.BackupSection
+import com.ryosoftware.calls_blocker.ui.screens.settings.BehaviorAndNotificationsSection
 import com.ryosoftware.calls_blocker.ui.screens.settings.CallScreeningStatusCard
 import com.ryosoftware.calls_blocker.ui.screens.settings.FindMyPhoneSection
+import com.ryosoftware.calls_blocker.ui.screens.settings.InfoSection
+import com.ryosoftware.calls_blocker.ui.screens.settings.OtherOptionsSection
+import com.ryosoftware.calls_blocker.ui.screens.settings.PermissionsSection
 import com.ryosoftware.calls_blocker.viewmodel.BackupEvent
 import com.ryosoftware.calls_blocker.viewmodel.SettingsViewModel
 import com.ryosoftware.calls_blocker.service.BlockAllTileService
@@ -97,32 +98,17 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var skipCallLog by remember { mutableStateOf(viewModel.skipCallLog) }
-    var skipMissedCallNotification by remember { mutableStateOf(viewModel.skipMissedCallNotification) }
-    var silenceInsteadOfHangup by remember { mutableStateOf(viewModel.silenceInsteadOfHangup) }
-    var defaultCountryIso by remember { mutableStateOf(viewModel.defaultCountryIso) }
-    var notifyBlockedCallsByExactCoincidence by remember { mutableStateOf(viewModel.notifyBlockedCallsByExactCoincidence) }
-    var notifyBlockedCallsByPrefix by remember { mutableStateOf(viewModel.notifyBlockedCallsByPrefix) }
-    var notifySuggestionsFromContacts by remember { mutableStateOf(viewModel.notifySuggestionsFromContacts) }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val screeningEnabled by viewModel.isScreeningEnabled.collectAsState()
     var showDefaultCountryDialog by remember { mutableStateOf(false) }
-    var isLoggingToFile by remember { mutableStateOf(viewModel.isLoggingToFile) }
-    var findMyPhoneEnabled by remember { mutableStateOf(viewModel.findMyPhoneEnabled) }
-    var findMyPhonePhoneNumbers by remember { mutableStateOf(viewModel.findMyPhonePhoneNumbers) }
-    var findMyPhoneCallCount by remember { mutableIntStateOf(viewModel.findMyPhoneCallCount) }
-    var findMyPhoneWindowMinutes by remember { mutableIntStateOf(viewModel.findMyPhoneWindowMinutes) }
-    var findMyPhoneRingtoneUri by remember { mutableStateOf(viewModel.findMyPhoneRingtoneUri) }
-    var findMyPhoneVibrationPattern by remember { mutableStateOf(viewModel.findMyPhoneVibrationPattern) }
-    var historyRetentionDays by remember { mutableIntStateOf(viewModel.historyRetentionDays) }
+    var findMyPhoneCallCount by remember { mutableIntStateOf(uiState.findMyPhoneCallCount) }
+    var findMyPhoneWindowMinutes by remember { mutableIntStateOf(uiState.findMyPhoneWindowMinutes) }
     var showHistoryRetentionDialog by remember { mutableStateOf(false) }
-    var hasRequestedContacts by remember { mutableStateOf(viewModel.contactsPermissionRequested) }
     var showReadContactsPermissionRationale by remember { mutableStateOf(false) }
-    var hasRequestedCallsLog by remember { mutableStateOf(viewModel.callsLogPermissionRequested) }
     var showReadCallLogRationale by remember { mutableStateOf(false) }
-    var hasRequestedNotifications by remember { mutableStateOf(false) }
     var showPostNotificationsRationale by remember { mutableStateOf(false) }
-    var hasRequestedPhoneState by remember { mutableStateOf(false) }
     var showReadPhoneStateRationale by remember { mutableStateOf(false) }
+    var hasRequestedPhoneState by remember { mutableStateOf(false) }
     var permissionCheckTrigger by remember { mutableIntStateOf(0) }
     var pendingFindMyPhoneToggle by remember { mutableStateOf<Boolean?>(null) }
     var errorDialogMessage by remember { mutableStateOf<String?>(null) }
@@ -135,8 +121,6 @@ fun SettingsScreen(
     var pendingImportNumbersCount by remember { mutableIntStateOf(0) }
     var importNumbersValidationLevel by remember { mutableIntStateOf(2) }
     var isImportingNumbers by remember { mutableStateOf(false) }
-    var blockAll by remember { mutableStateOf(viewModel.blockAll) }
-    var blockAllUntil by remember { mutableLongStateOf(viewModel.blockAllUntil) }
     var dndStateTick by remember { mutableIntStateOf(0) }
     val scheduleRules by viewModel.scheduleRules.collectAsStateWithLifecycle()
     val now by produceState(System.currentTimeMillis()) {
@@ -145,14 +129,22 @@ fun SettingsScreen(
             delay((60_000L - value.mod(60_000)).milliseconds)
         }
     }
-    val allCallsBlockedReasonRes = remember(blockAll, blockAllUntil, now, dndStateTick) {
+    val allCallsBlockedReasonRes = remember(uiState.blockAll, uiState.blockAllUntil, now, dndStateTick) {
         when {
-            blockAll && blockAllUntil > now -> R.string.all_calls_blocked_reason_block_all
+            uiState.blockAll && uiState.blockAllUntil > now -> R.string.all_calls_blocked_reason_block_all
             viewModel.shouldBlockDueToDnd() -> R.string.all_calls_blocked_reason_dnd
-            viewModel.blockInternational && viewModel.allowedCountryIsos.split(",").none { it.trim().isNotEmpty() } -> R.string.all_calls_blocked_reason_international
+            uiState.blockInternational && uiState.allowedCountryIsos.split(",").none { it.trim().isNotEmpty() } -> R.string.all_calls_blocked_reason_international
             viewModel.shouldBlockDueToSchedule() -> R.string.all_calls_blocked_reason_schedule
             else -> null
         }
+    }
+
+    LaunchedEffect(uiState.findMyPhoneCallCount) {
+        findMyPhoneCallCount = uiState.findMyPhoneCallCount
+    }
+
+    LaunchedEffect(uiState.findMyPhoneWindowMinutes) {
+        findMyPhoneWindowMinutes = uiState.findMyPhoneWindowMinutes
     }
 
     DisposableEffect(Unit) {
@@ -160,13 +152,12 @@ fun SettingsScreen(
             override fun onReceive(context: Context, intent: Intent) {
                 if (intent.action == BlockAllTileService.ACTION_BLOCK_ALL_CHANGED) {
                     val newBlockAll = intent.getBooleanExtra(BlockAllTileService.EXTRA_VALUE, false)
-                    viewModel.blockAll = newBlockAll
-                    blockAll = newBlockAll
-                    if (newBlockAll) {
-                        val newBlockAllUntil = intent.getLongExtra(BlockAllTileService.EXTRA_UNTIL, Long.MAX_VALUE)
-                        viewModel.blockAllUntil = newBlockAllUntil
-                        blockAllUntil = newBlockAllUntil
+                    val newBlockAllUntil = if (newBlockAll) {
+                        intent.getLongExtra(BlockAllTileService.EXTRA_UNTIL, Long.MAX_VALUE)
+                    } else {
+                        null
                     }
+                    viewModel.onBlockAllChanged(newBlockAll, newBlockAllUntil)
                     dndStateTick++
                 }
             }
@@ -265,8 +256,7 @@ fun SettingsScreen(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted && pendingFindMyPhoneToggle != null) {
-            findMyPhoneEnabled = pendingFindMyPhoneToggle!!
-            viewModel.findMyPhoneEnabled = pendingFindMyPhoneToggle!!
+            viewModel.updateFindMyPhoneEnabled(pendingFindMyPhoneToggle!!)
         }
         pendingFindMyPhoneToggle = null
         permissionCheckTrigger++
@@ -314,20 +304,7 @@ fun SettingsScreen(
                     Toast.makeText(context, R.string.backup_export_numbers_success, Toast.LENGTH_SHORT).show()
                 }
                 is BackupEvent.RestoreSuccess -> {
-                    defaultCountryIso = viewModel.defaultCountryIso
-                    skipCallLog = viewModel.skipCallLog
-                    skipMissedCallNotification = viewModel.skipMissedCallNotification
-                    silenceInsteadOfHangup = viewModel.silenceInsteadOfHangup
-                    findMyPhoneEnabled = viewModel.findMyPhoneEnabled
-                    findMyPhonePhoneNumbers = viewModel.findMyPhonePhoneNumbers
-                    findMyPhoneCallCount = viewModel.findMyPhoneCallCount
-                    findMyPhoneWindowMinutes = viewModel.findMyPhoneWindowMinutes
-                    findMyPhoneRingtoneUri = viewModel.findMyPhoneRingtoneUri
-                    findMyPhoneVibrationPattern = viewModel.findMyPhoneVibrationPattern
-                    isLoggingToFile = viewModel.isLoggingToFile
-                    hasRequestedContacts = viewModel.contactsPermissionRequested
-                    hasRequestedCallsLog = viewModel.callsLogPermissionRequested
-                    hasRequestedNotifications = viewModel.notificationsPermissionRequested
+                    viewModel.refreshUiState()
                     Toast.makeText(context, R.string.backup_restore_success, Toast.LENGTH_SHORT).show()
                 }
                 is BackupEvent.Error -> {
@@ -349,10 +326,10 @@ fun SettingsScreen(
             if (event == Lifecycle.Event.ON_RESUME) {
                 permissionCheckTrigger++
                 dndStateTick++
+                viewModel.refreshUiState()
                 val callLogGranted = context.hasReadCallLogPermission()
                 if (callLogGranted && pendingFindMyPhoneToggle != null) {
-                    findMyPhoneEnabled = pendingFindMyPhoneToggle!!
-                    viewModel.findMyPhoneEnabled = pendingFindMyPhoneToggle!!
+                    viewModel.updateFindMyPhoneEnabled(pendingFindMyPhoneToggle!!)
                     pendingFindMyPhoneToggle = null
                 }
             }
@@ -408,7 +385,7 @@ fun SettingsScreen(
 
                 Spacer(Modifier.height(12.dp))
 
-                val defaultCountry = defaultCountryIso.let { iso ->
+                val defaultCountry = uiState.defaultCountryIso.let { iso ->
                     if (iso.isNotEmpty()) countries.firstOrNull { it.iso == iso }
                     else null
                 }
@@ -480,13 +457,13 @@ fun SettingsScreen(
                 Spacer(Modifier.height(12.dp))
 
                 val needsContactsPermission =
-                    (viewModel.blockUnknown || viewModel.blockGroups) && !contactsPermissionGranted
+                    (uiState.blockUnknown || uiState.blockGroups) && !contactsPermissionGranted
                 val needsCallLogPermission =
-                    (viewModel.blockNotCalled || viewModel.blockRejected || viewModel.blockRepeated || viewModel.allowRepeated) && !callLogPermissionGranted
+                    (uiState.blockNotCalled || uiState.blockRejected || uiState.blockRepeated || uiState.allowRepeated) && !callLogPermissionGranted
                 val lines = mutableListOf(stringResource(R.string.test_screening_description))
                 if (scheduleRules.isNotEmpty()) lines.add(stringResource(R.string.test_screening_description_addon_scheduler))
                 if (needsContactsPermission || needsCallLogPermission) lines.add(stringResource(R.string.test_screening_description_addon_permissions))
-                if (findMyPhoneEnabled) lines.add(stringResource(R.string.test_screening_description_addon_find_my_phone))
+                if (uiState.findMyPhoneEnabled) lines.add(stringResource(R.string.test_screening_description_addon_find_my_phone))
 
                 Text(
                     text = lines.joinToString("\n\n"),
@@ -513,479 +490,102 @@ fun SettingsScreen(
 
                 Spacer(Modifier.height(12.dp))
 
-                Text(
-                    text = stringResource(R.string.phone_app_behavior),
-                    style = MaterialTheme.typography.bodyLarge
+                BehaviorAndNotificationsSection(
+                    skipCallLog = uiState.skipCallLog,
+                    onSkipCallLogChange = viewModel::updateSkipCallLog,
+                    skipMissedCallNotification = uiState.skipMissedCallNotification,
+                    onSkipMissedCallNotificationChange = viewModel::updateSkipMissedCallNotification,
+                    silenceInsteadOfHangup = uiState.silenceInsteadOfHangup,
+                    onSilenceInsteadOfHangupChange = viewModel::updateSilenceInsteadOfHangup,
+                    notifyBlockedCallsByExactCoincidence = uiState.notifyBlockedCallsByExactCoincidence,
+                    onNotifyBlockedCallsByExactCoincidenceChange = viewModel::updateNotifyBlockedCallsByExactCoincidence,
+                    notifyBlockedCallsByPrefix = uiState.notifyBlockedCallsByPrefix,
+                    onNotifyBlockedCallsByPrefixChange = viewModel::updateNotifyBlockedCallsByPrefix,
+                    notifySuggestionsFromContacts = uiState.notifySuggestionsFromContacts,
+                    onNotifySuggestionsFromContactsChange = viewModel::updateNotifySuggestionsFromContacts,
                 )
-
-                Spacer(Modifier.height(12.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            skipCallLog = !skipCallLog
-                            viewModel.skipCallLog = skipCallLog
-                        },
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.skip_call_log_title),
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-
-                        Text(
-                            text = stringResource(R.string.skip_call_log_description),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    Spacer(Modifier.width(24.dp))
-
-                    Switch(
-                        checked = skipCallLog,
-                        onCheckedChange = null
-                    )
-                }
-
-                Spacer(Modifier.height(12.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            skipMissedCallNotification = !skipMissedCallNotification
-                            viewModel.skipMissedCallNotification = skipMissedCallNotification
-                        },
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.silence_missed_call_notification_title),
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-
-                        Text(
-                            text = stringResource(R.string.silence_missed_call_notification_description),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    Spacer(Modifier.width(24.dp))
-
-                    Switch(
-                        checked = skipMissedCallNotification,
-                        onCheckedChange = null
-                    )
-                }
-
-                Spacer(Modifier.height(12.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            silenceInsteadOfHangup = !silenceInsteadOfHangup
-                            viewModel.silenceInsteadOfHangup = silenceInsteadOfHangup
-                        },
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.silence_instead_of_hangup_title),
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-
-                        Text(
-                            text = stringResource(R.string.silence_instead_of_hangup_description),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    Spacer(Modifier.width(24.dp))
-
-                    Switch(
-                        checked = silenceInsteadOfHangup,
-                        onCheckedChange = null
-                    )
-                }
-
-                Spacer(Modifier.height(12.dp))
-
-                Text(
-                    text = stringResource(R.string.app_notifications),
-                    style = MaterialTheme.typography.bodyLarge
-                )
-
-                Spacer(Modifier.height(12.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            notifyBlockedCallsByExactCoincidence =
-                                !notifyBlockedCallsByExactCoincidence
-                            viewModel.notifyBlockedCallsByExactCoincidence =
-                                notifyBlockedCallsByExactCoincidence
-                        },
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.notify_blocked_calls_by_exact),
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-
-                        Text(
-                            text = stringResource(R.string.notify_blocked_calls_by_exact_description),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    Spacer(Modifier.width(24.dp))
-
-                    Switch(
-                        checked = notifyBlockedCallsByExactCoincidence,
-                        onCheckedChange = null
-                    )
-                }
-
-                Spacer(Modifier.height(12.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            notifyBlockedCallsByPrefix = !notifyBlockedCallsByPrefix
-                            viewModel.notifyBlockedCallsByPrefix = notifyBlockedCallsByPrefix
-                        },
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.notify_blocked_calls_by_prefix),
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-
-                        Text(
-                            text = stringResource(R.string.notify_blocked_calls_by_prefix_description),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    Spacer(Modifier.width(24.dp))
-
-                    Switch(
-                        checked = notifyBlockedCallsByPrefix,
-                        onCheckedChange = null
-                    )
-                }
-
-                Spacer(Modifier.height(12.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            notifySuggestionsFromContacts = !notifySuggestionsFromContacts
-                            viewModel.notifySuggestionsFromContacts = notifySuggestionsFromContacts
-                        },
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.notify_suggestions_from_contacts),
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-
-                        Text(
-                            text = stringResource(R.string.notify_suggestions_from_contacts_description),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    Spacer(Modifier.width(24.dp))
-
-                    Switch(
-                        checked = notifySuggestionsFromContacts,
-                        onCheckedChange = null
-                    )
-                }
             }
         }
 
         Spacer(Modifier.height(12.dp))
 
         FindMyPhoneSection(
-            findMyPhoneEnabled = findMyPhoneEnabled,
+            findMyPhoneEnabled = uiState.findMyPhoneEnabled,
             onFindMyPhoneEnabledChange = { enabled ->
                 if (enabled && !callLogPermissionGranted) {
                     pendingFindMyPhoneToggle = true
                     showReadCallLogRationale = true
                 } else {
                     pendingFindMyPhoneToggle = null
-                    findMyPhoneEnabled = enabled
-                    viewModel.findMyPhoneEnabled = enabled
+                    viewModel.updateFindMyPhoneEnabled(enabled)
                 }
             },
-            findMyPhonePhoneNumbers = findMyPhonePhoneNumbers,
-            onFindMyPhonePhoneNumbersChange = { findMyPhonePhoneNumbers = it; viewModel.findMyPhonePhoneNumbers = it },
+            findMyPhonePhoneNumbers = uiState.findMyPhonePhoneNumbers,
+            onFindMyPhonePhoneNumbersChange = { viewModel.updateFindMyPhonePhoneNumbers(it) },
             findMyPhoneCallCount = findMyPhoneCallCount,
             onFindMyPhoneCallCountChange = { findMyPhoneCallCount = it },
-            onFindMyPhoneCallCountChangeFinished = { viewModel.findMyPhoneCallCount = findMyPhoneCallCount },
+            onFindMyPhoneCallCountChangeFinished = { viewModel.updateFindMyPhoneCallCount(findMyPhoneCallCount) },
             findMyPhoneWindowMinutes = findMyPhoneWindowMinutes,
             onFindMyPhoneWindowMinutesChange = { findMyPhoneWindowMinutes = it },
-            onFindMyPhoneWindowMinutesChangeFinished = { viewModel.findMyPhoneWindowMinutes = findMyPhoneWindowMinutes },
-            findMyPhoneRingtoneUri = findMyPhoneRingtoneUri,
-            onFindMyPhoneRingtoneUriChange = { findMyPhoneRingtoneUri = it; viewModel.findMyPhoneRingtoneUri = it },
-            findMyPhoneVibrationPattern = findMyPhoneVibrationPattern,
-            onFindMyPhoneVibrationPatternChange = { findMyPhoneVibrationPattern = it; viewModel.findMyPhoneVibrationPattern = it },
+            onFindMyPhoneWindowMinutesChangeFinished = { viewModel.updateFindMyPhoneWindowMinutes(findMyPhoneWindowMinutes) },
+            findMyPhoneRingtoneUri = uiState.findMyPhoneRingtoneUri,
+            onFindMyPhoneRingtoneUriChange = { viewModel.updateFindMyPhoneRingtoneUri(it) },
+            findMyPhoneVibrationPattern = uiState.findMyPhoneVibrationPattern,
+            onFindMyPhoneVibrationPatternChange = { viewModel.updateFindMyPhoneVibrationPattern(it) },
             callLogPermissionGranted = callLogPermissionGranted,
             onTestFindMyPhone = { viewModel.testFindMyPhone() },
             batteryOptimizationGranted = batteryOptimizationGranted,
             onRequestCallLogPermission = { showReadCallLogRationale = true },
             onRequestBatteryOptimization = { context.requestIgnoreBatteryOptimizationsPermission() },
             getCountryName = viewModel::getCountryName,
-            defaultCountryIso = defaultCountryIso,
+            defaultCountryIso = uiState.defaultCountryIso,
         )
 
         Spacer(Modifier.height(12.dp))
 
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = stringResource(R.string.other_options_title),
-                    style = MaterialTheme.typography.bodyLarge
-                )
-
-                Spacer(Modifier.height(12.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { showHistoryRetentionDialog = true },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.history_retention_title),
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-
-                        Text(
-                            text = stringResource(R.string.history_retention_description),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    Spacer(Modifier.width(24.dp))
-
-                    Text(
-                        text = if (historyRetentionDays == 0) {
-                            stringResource(R.string.history_retention_unlimited)
-                        } else {
-                            pluralStringResource(R.plurals.history_retention_days, historyRetentionDays, historyRetentionDays)
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-        }
+        OtherOptionsSection(
+            historyRetentionDays = uiState.historyRetentionDays,
+            onHistoryRetentionClick = { showHistoryRetentionDialog = true },
+        )
 
         if ((!notificationPermissionGranted) || (!batteryOptimizationGranted)) {
             Spacer(Modifier.height(12.dp))
 
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = stringResource(R.string.permissions_title),
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-
-                    Text(
-                        text = stringResource(R.string.permissions_description),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Spacer(Modifier.height(8.dp))
-
-                    Button(
-                        onClick = { showPostNotificationsRationale = true },
-                        enabled = !notificationPermissionGranted,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(stringResource(R.string.permission_notifications))
-                    }
-
-                    Spacer(Modifier.height(8.dp))
-
-                    Button(
-                        onClick = { context.requestIgnoreBatteryOptimizationsPermission() },
-                        enabled = !batteryOptimizationGranted,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(stringResource(R.string.permission_battery))
-                    }
-                }
-            }
+            PermissionsSection(
+                notificationPermissionGranted = notificationPermissionGranted,
+                batteryOptimizationGranted = batteryOptimizationGranted,
+                onRequestNotifications = { showPostNotificationsRationale = true },
+                onRequestBatteryOptimization = { context.requestIgnoreBatteryOptimizationsPermission() },
+            )
         }
 
         Spacer(Modifier.height(12.dp))
 
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onNavigateToDebugLog() }
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = stringResource(R.string.debug_information),
-                    style = MaterialTheme.typography.bodyLarge
-                )
-
-                Text(
-                    text = if (isLoggingToFile) stringResource(R.string.debug_information_enabled) else stringResource(R.string.debug_information_disabled),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (isLoggingToFile) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
-        Spacer(Modifier.height(12.dp))
-
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable {
-                    @SuppressLint("LocalContextGetResourceValueCall")
-                    val url = context.getString(R.string.github_repo)
-
-                    context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
-                }
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = stringResource(R.string.about_title),
-                    style = MaterialTheme.typography.bodyLarge
-                )
-
-                Spacer(Modifier.height(8.dp))
-
-                Text(
-                    text = stringResource(R.string.app_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(Modifier.height(8.dp))
-
-                Text(
-                    text = stringResource(R.string.github_repo),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
-
-        Spacer(Modifier.height(12.dp))
-
-        HorizontalDivider()
-
-        Spacer(Modifier.height(8.dp))
-
-        Text(
-            text = stringResource(R.string.blocked_numbers_backup_title),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        InfoSection(
+            isLoggingToFile = uiState.isLoggingToFile,
+            onNavigateToDebugLog = onNavigateToDebugLog,
         )
 
         Spacer(Modifier.height(12.dp))
 
-        Text(
-            text = stringResource(R.string.blocked_numbers_backup_description),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        BackupSection(
+            onImportNumbers = { importNumbersLauncher.launch(arrayOf("text/*", "*/*")) },
+            onExportNumbers = {
+                val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd--HH-mm-ss"))
+                exportNumbersLauncher.launch("blocked_numbers_$timestamp.txt")
+            },
+            onImportBackup = { importLauncher.launch(arrayOf("application/json")) },
+            onExportBackup = {
+                val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd--HH-mm-ss"))
+                exportLauncher.launch("calls_blocker_backup-$timestamp.json")
+            },
         )
-
-        Spacer(Modifier.height(8.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            OutlinedButton(
-                onClick = { importNumbersLauncher.launch(arrayOf("text/*", "*/*")) },
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(stringResource(R.string.backup_import_numbers))
-            }
-
-            OutlinedButton(
-                onClick = {
-                    val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd--HH-mm-ss"))
-                    exportNumbersLauncher.launch("blocked_numbers_$timestamp.txt")
-                },
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(stringResource(R.string.backup_export_numbers))
-            }
-        }
-
-        Spacer(Modifier.height(12.dp))
-
-        Text(
-            text = stringResource(R.string.settings_backup_title),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Spacer(Modifier.height(12.dp))
-
-        Text(
-            text = stringResource(R.string.settings_backup_description),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            OutlinedButton(
-                onClick = { importLauncher.launch(arrayOf("application/json")) },
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(stringResource(R.string.backup_import))
-            }
-
-            OutlinedButton(
-                onClick = {
-                    val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd--HH-mm-ss"))
-                    exportLauncher.launch("calls_blocker_backup-$timestamp.json")
-                },
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(stringResource(R.string.backup_export))
-            }
-        }
 
         if (showTestScreeningDialog) {
             AddNumberDialog(
                 title = stringResource(R.string.test_screening_title),
                 getCountryName = viewModel::getCountryName,
-                defaultCountryIso = defaultCountryIso,
+                defaultCountryIso = uiState.defaultCountryIso,
                 showBlockType = false,
                 showDescription = false,
                 showActionSelector = false,
@@ -1035,14 +635,13 @@ fun SettingsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    historyRetentionDays = days
                                     viewModel.updateHistoryRetentionDays(days)
                                     showHistoryRetentionDialog = false
                                 },
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(
-                                selected = historyRetentionDays == days,
+                                selected = uiState.historyRetentionDays == days,
                                 onClick = null
                             )
 
@@ -1077,9 +676,8 @@ fun SettingsScreen(
             confirmButton = {
                 TextButton(onClick = {
                     showReadContactsPermissionRationale = false
-                    val alreadyRequested = hasRequestedContacts
-                    hasRequestedContacts = true
-                    viewModel.contactsPermissionRequested = true
+                    val alreadyRequested = uiState.contactsPermissionRequested
+                    viewModel.updateContactsPermissionRequested(true)
                     if (alreadyRequested) {
                         context.startActivity(
                             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
@@ -1114,9 +712,8 @@ fun SettingsScreen(
             confirmButton = {
                 TextButton(onClick = {
                     showReadCallLogRationale = false
-                    val alreadyRequested = hasRequestedCallsLog
-                    hasRequestedCallsLog = true
-                    viewModel.callsLogPermissionRequested = true
+                    val alreadyRequested = uiState.callsLogPermissionRequested
+                    viewModel.updateCallsLogPermissionRequested(true)
                     if (alreadyRequested) {
                         context.startActivity(
                             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
@@ -1150,9 +747,8 @@ fun SettingsScreen(
             confirmButton = {
                 TextButton(onClick = {
                     showPostNotificationsRationale = false
-                    val alreadyRequested = hasRequestedNotifications
-                    hasRequestedNotifications = true
-                    viewModel.notificationsPermissionRequested = true
+                    val alreadyRequested = uiState.notificationsPermissionRequested
+                    viewModel.updateNotificationsPermissionRequested(true)
                     if (alreadyRequested) {
                         context.startActivity(
                             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
@@ -1213,8 +809,7 @@ fun SettingsScreen(
             getCountryName = viewModel::getCountryName,
             mode = CountryPickerMode.Single(
                 onSelect = { country ->
-                    defaultCountryIso = country.iso
-                    viewModel.defaultCountryIso = country.iso
+                    viewModel.updateDefaultCountryIso(country.iso)
                     showDefaultCountryDialog = false
                 }
             ),
