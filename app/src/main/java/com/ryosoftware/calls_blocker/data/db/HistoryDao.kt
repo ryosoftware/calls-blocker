@@ -8,8 +8,17 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface HistoryDao {
-    @Query("SELECT * FROM history ORDER BY timestamp DESC")
-    fun getAll(): Flow<List<HistoryEntry>>
+    @Query("SELECT * FROM history ORDER BY timestamp DESC, id DESC LIMIT :limit")
+    suspend fun getFirst(limit: Int): List<HistoryEntry>
+
+    @Query("SELECT * FROM history WHERE instr(phone_number, :query) > 0 ORDER BY timestamp DESC, id DESC LIMIT :limit")
+    suspend fun searchFirst(query: String, limit: Int): List<HistoryEntry>
+
+    @Query("SELECT COUNT(*) FROM history")
+    fun countAll(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM history WHERE instr(phone_number, :query) > 0")
+    fun countSearch(query: String): Flow<Int>
 
     @Query("SELECT * FROM history")
     suspend fun getAllList(): List<HistoryEntry>
@@ -28,6 +37,12 @@ interface HistoryDao {
 
     @Query("DELETE FROM history WHERE phone_number = :phoneNumber")
     suspend fun deleteByPhoneNumber(phoneNumber: String)
+
+    @Query("DELETE FROM history WHERE timestamp < :cutoff")
+    suspend fun deleteOlderThan(cutoff: Long): Int
+
+    @Query("SELECT COUNT(*) FROM history WHERE phone_number = :phoneNumber")
+    suspend fun countByPhoneNumber(phoneNumber: String): Int
 
     @Query("DELETE FROM history")
     suspend fun clearAll()

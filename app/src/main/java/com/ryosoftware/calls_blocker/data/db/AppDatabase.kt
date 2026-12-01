@@ -10,7 +10,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [Number::class, HistoryEntry::class, BlockSuggestion::class, ScheduleRule::class],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 @TypeConverters(ActionConverter::class, DirectionConverter::class, NumberTypeConverter::class, ReasonConverter::class, TypeConverter::class)
@@ -32,6 +32,10 @@ abstract class AppDatabase : RoomDatabase() {
             database.execSQL("ALTER TABLE schedule_rules ADD COLUMN repeat_days INTEGER NOT NULL DEFAULT 0")
         }
 
+        private val MIGRATION_3_4 = Migration(3, 4) { database ->
+            database.execSQL("CREATE INDEX IF NOT EXISTS index_history_timestamp ON history (timestamp)")
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -39,7 +43,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "calls_blocker.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                 INSTANCE = instance
                 instance

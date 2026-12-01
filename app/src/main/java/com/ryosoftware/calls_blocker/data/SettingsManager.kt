@@ -62,6 +62,7 @@ class SettingsManager(private val context: Context) {
         private const val KEY_LOGGING_TO_FILE_ENABLED = "logging-to-file"
         private const val KEY_DIALOG_DISMISSED = "screening-dialog-dismissed"
         private const val KEY_LAST_ACTIVE_TAB = "last-active-tab"
+        private const val KEY_HISTORY_RETENTION_DAYS = "history-retention-days"
     }
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -262,6 +263,7 @@ class SettingsManager(private val context: Context) {
     var notCalledWindowDays by intPref(KEY_BLOCK_NOT_CALLED_WINDOW_DAYS, context.resources.getInteger(R.integer.not_called_window_days_default))
     var blockRejected by booleanPref(KEY_BLOCK_REJECTED, false)
     var rejectedWindowDays by intPref(KEY_BLOCK_REJECTED_WINDOW_DAYS, context.resources.getInteger(R.integer.rejected_window_days_default))
+    var historyRetentionDays by intPref(KEY_HISTORY_RETENTION_DAYS, context.resources.getInteger(R.integer.history_retention_days_default))
     var notifyBlockedCallsByExactCoincidence by booleanPref(KEY_NOTIFY_BLOCKED_BY_EXACT, context.resources.getBoolean(R.bool.notify_blocked_by_exact_default))
     var notifyBlockedCallsByPrefix by booleanPref(KEY_NOTIFY_BLOCKED_BY_PREFIX, context.resources.getBoolean(R.bool.notify_blocked_by_prefix_default))
     var notifySuggestionsFromContacts by booleanPref(KEY_NOTIFY_SUGGESTIONS_FROM_CONTACTS, context.resources.getBoolean(R.bool.notify_suggestions_from_contacts_default))

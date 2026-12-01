@@ -18,8 +18,14 @@ import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import com.ryosoftware.calls_blocker.data.SettingsManager
+import com.ryosoftware.calls_blocker.data.repository.HistoryRepository
 import dagger.hilt.android.HiltAndroidApp
 import jakarta.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 @HiltAndroidApp
 class Main : Application(), Configuration.Provider {
@@ -87,6 +93,14 @@ class Main : Application(), Configuration.Provider {
     @Inject
     lateinit var logger: Logger
 
+    @Inject
+    lateinit var historyRepository: HistoryRepository
+
+    @Inject
+    lateinit var settingsManager: SettingsManager
+
+    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setWorkerFactory(workerFactory)
@@ -96,6 +110,10 @@ class Main : Application(), Configuration.Provider {
         super.onCreate()
         createNotificationChannels()
         logger.log("App version is ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) and OS version is ${Build.VERSION.SDK_INT}")
+
+        applicationScope.launch {
+            historyRepository.prune(settingsManager.historyRetentionDays)
+        }
     }
 
     private fun createNotificationChannel(id: String, @StringRes nameRes: Int, importance: Int) {

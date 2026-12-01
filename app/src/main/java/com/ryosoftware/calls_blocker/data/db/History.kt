@@ -3,6 +3,7 @@ package com.ryosoftware.calls_blocker.data.db
 import android.content.Context
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.TypeConverter
 import com.ryosoftware.calls_blocker.R
@@ -109,7 +110,10 @@ class NumberTypeConverter {
         NumberType.fromCode(code)
 }
 
-@Entity(tableName = "history")
+@Entity(
+    tableName = "history",
+    indices = [Index(value = ["timestamp"])]
+)
 data class HistoryEntry(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,

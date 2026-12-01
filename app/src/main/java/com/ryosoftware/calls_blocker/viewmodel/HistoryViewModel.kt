@@ -17,12 +17,15 @@ import com.ryosoftware.calls_blocker.data.repository.HistoryRepository
 import com.ryosoftware.calls_blocker.data.repository.NumberRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -31,6 +34,7 @@ import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class HistoryViewModel @Inject constructor(
     private val repo: HistoryRepository,
@@ -39,10 +43,41 @@ class HistoryViewModel @Inject constructor(
     private val countryNameProvider: CountryNameProvider,
     private val settingsManager: SettingsManager,
 ) : ViewModel() {
+    companion object {
+        private const val PAGE_SIZE = 100
+    }
+
     var blockHidden by settingsManager::blockHidden
 
-    val history: StateFlow<List<HistoryEntry>> = repo.allEntries
+    private val searchQuery = MutableStateFlow("")
+    private val loadedCount = MutableStateFlow(PAGE_SIZE)
+
+    private val matchingCount: StateFlow<Int> = searchQuery
+        .flatMapLatest { query ->
+            if (query.isBlank()) repo.countAll() else repo.countSearch(query)
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    private val _isLoading = MutableStateFlow(true)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+    val history: StateFlow<List<HistoryEntry>> = combine(searchQuery, loadedCount, matchingCount) { query, limit, _ ->
+        query to limit
+    }
+        .mapLatest { (query, limit) ->
+            val entries = if (query.isBlank()) {
+                repo.getFirst(limit)
+            } else {
+                repo.searchFirst(query, limit)
+            }
+            _isLoading.value = false
+            entries
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val hasMore: StateFlow<Boolean> = combine(matchingCount, loadedCount) { total, limit ->
+        total > limit
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     val blockedPhoneNumbers: StateFlow<Set<String>> = numberDao.getPhoneNumbers(Action.BLOCK)
         .map { it.toSet() }
@@ -54,6 +89,19 @@ class HistoryViewModel @Inject constructor(
 
     private val _isDeleting = MutableStateFlow(false)
     val isDeleting: StateFlow<Boolean> = _isDeleting.asStateFlow()
+
+    fun setSearchQuery(query: String) {
+        if (searchQuery.value == query) return
+
+        _isLoading.value = true
+        loadedCount.value = PAGE_SIZE
+        searchQuery.value = query
+    }
+
+    fun loadMore() {
+        _isLoading.value = true
+        loadedCount.value += PAGE_SIZE
+    }
 
     fun removeEntries(ids: List<Long>) {
         viewModelScope.launch {
@@ -110,12 +158,15 @@ class HistoryViewModel @Inject constructor(
         }
     }
 
+    suspend fun countByPhoneNumber(phoneNumber: String): Int =
+        repo.countByPhoneNumber(phoneNumber)
+
     fun getCountryName(country: Country): String =
         countryNameProvider.get(country)
 
     suspend fun exportCsv(context: Context, uri: Uri) {
         withContext(Dispatchers.IO) {
-            val entries = repo.allEntries.first()
+            val entries = repo.getAllList()
 
             context.contentResolver.openOutputStream(uri)?.use { outputStream ->
                 outputStream.bufferedWriter().use { writer ->

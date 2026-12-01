@@ -23,6 +23,7 @@ import com.ryosoftware.calls_blocker.data.importexport.ImportOptions
 import com.ryosoftware.calls_blocker.data.importexport.ImportResult
 import com.ryosoftware.calls_blocker.data.importexport.ImportStatus
 import com.ryosoftware.calls_blocker.data.db.ScheduleRule
+import com.ryosoftware.calls_blocker.data.repository.HistoryRepository
 import com.ryosoftware.calls_blocker.data.repository.NumberRepository
 import com.ryosoftware.calls_blocker.data.repository.ScheduleRuleRepository
 import com.ryosoftware.calls_blocker.service.callsblocker.Logic
@@ -61,6 +62,7 @@ class SettingsViewModel @Inject constructor(
     private val countryNameProvider: CountryNameProvider,
     private val scheduleRuleRepository: ScheduleRuleRepository,
     private val numberRepository: NumberRepository,
+    private val historyRepository: HistoryRepository,
     private val numberDao: NumberDao,
     val logger: com.ryosoftware.calls_blocker.Logger,
 ) : ViewModel() {
@@ -130,6 +132,14 @@ class SettingsViewModel @Inject constructor(
     var notCalledWindowDays by settingsManager::notCalledWindowDays
     var blockRejected by settingsManager::blockRejected
     var rejectedWindowDays by settingsManager::rejectedWindowDays
+    var historyRetentionDays by settingsManager::historyRetentionDays
+
+    fun updateHistoryRetentionDays(days: Int) {
+        settingsManager.historyRetentionDays = days
+        viewModelScope.launch {
+            historyRepository.prune(days)
+        }
+    }
     var notifyBlockedCallsByExactCoincidence by settingsManager::notifyBlockedCallsByExactCoincidence
     var notifyBlockedCallsByPrefix by settingsManager::notifyBlockedCallsByPrefix
     var notifySuggestionsFromContacts by settingsManager::notifySuggestionsFromContacts
@@ -170,6 +180,7 @@ class SettingsViewModel @Inject constructor(
             backupManager.restore(uri)
                 .onSuccess {
                     numberRepository.refresh()
+                    historyRepository.prune(settingsManager.historyRetentionDays)
                     _backupEvent.emit(BackupEvent.RestoreSuccess)
                 }
                 .onFailure { _backupEvent.emit(BackupEvent.Error(it.message ?: "Unknown error")) }

@@ -94,6 +94,7 @@
     <string name="history_header_month_with_year">%1$s en %2$s %3$d</string>
     <string name="history_export">Exportar como CSV</string>
     <string name="history_export_success">Historial exportado correctamente</string>
+    <string name="load_more">Cargar más</string>
     <string name="hidden_number">Número oculto</string>
     <string name="no_blocked_calls">ninguna bloqueada</string>
     <string name="all_calls_blocked">todas bloqueadas</string>
@@ -313,6 +314,12 @@
     <string name="screening_dialog_message">\"%1$s\" necesita permiso para interceptar llamadas entrantes y bloquear números no deseados. ¿Quieres activarlo ahora?</string>
     <string name="screening_dialog_allow">Activar</string>
     <string name="screening_dialog_later">Más tarde</string>
+
+    <!-- History retention -->
+    <string name="other_options_title">Otras opciones</string>
+    <string name="history_retention_title">Retención del historial</string>
+    <string name="history_retention_description">Elimina el historial anterior al periodo seleccionado.</string>
+    <string name="history_retention_unlimited">Conservar siempre</string>
 
     <!-- Backup & Restore -->
     <string name="settings_backup_title">Configuración</string>

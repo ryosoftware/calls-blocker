@@ -64,5 +64,9 @@
         <item quantity="one">A number that calls 1 time or more in %2$d minutes will not be blocked, unless it has been explicitly blocked</item>
         <item quantity="other">A number that calls %1$d times or more in %2$d minutes will not be blocked, unless it has been explicitly blocked</item>
     </plurals>
+    <plurals name="history_retention_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
 </resources>
 

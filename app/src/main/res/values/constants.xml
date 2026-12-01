@@ -19,6 +19,8 @@
 
     <integer name="rejected_window_days_default">7</integer>
 
+    <integer name="history_retention_days_default">0</integer>
+
     <integer name="find_my_phone_call_count_default">3</integer>
     <integer name="find_my_phone_window_minutes_default">2</integer>
 

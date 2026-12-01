@@ -113,6 +113,8 @@ fun SettingsScreen(
     var findMyPhoneWindowMinutes by remember { mutableIntStateOf(viewModel.findMyPhoneWindowMinutes) }
     var findMyPhoneRingtoneUri by remember { mutableStateOf(viewModel.findMyPhoneRingtoneUri) }
     var findMyPhoneVibrationPattern by remember { mutableStateOf(viewModel.findMyPhoneVibrationPattern) }
+    var historyRetentionDays by remember { mutableIntStateOf(viewModel.historyRetentionDays) }
+    var showHistoryRetentionDialog by remember { mutableStateOf(false) }
     var hasRequestedContacts by remember { mutableStateOf(viewModel.contactsPermissionRequested) }
     var showReadContactsPermissionRationale by remember { mutableStateOf(false) }
     var hasRequestedCallsLog by remember { mutableStateOf(viewModel.callsLogPermissionRequested) }
@@ -754,6 +756,51 @@ fun SettingsScreen(
             defaultCountryIso = defaultCountryIso,
         )
 
+        Spacer(Modifier.height(12.dp))
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = stringResource(R.string.other_options_title),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+
+                Spacer(Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showHistoryRetentionDialog = true },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.history_retention_title),
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+
+                        Text(
+                            text = stringResource(R.string.history_retention_description),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    Spacer(Modifier.width(24.dp))
+
+                    Text(
+                        text = if (historyRetentionDays == 0) {
+                            stringResource(R.string.history_retention_unlimited)
+                        } else {
+                            pluralStringResource(R.plurals.history_retention_days, historyRetentionDays, historyRetentionDays)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        }
+
         if ((!notificationPermissionGranted) || (!batteryOptimizationGranted)) {
             Spacer(Modifier.height(12.dp))
 
@@ -975,6 +1022,49 @@ fun SettingsScreen(
             )
         }
 
+    }
+
+    if (showHistoryRetentionDialog) {
+        AlertDialog(
+            onDismissRequest = { showHistoryRetentionDialog = false },
+            title = { Text(stringResource(R.string.history_retention_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(0, 365, 180, 90, 30).forEach { days ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    historyRetentionDays = days
+                                    viewModel.updateHistoryRetentionDays(days)
+                                    showHistoryRetentionDialog = false
+                                },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = historyRetentionDays == days,
+                                onClick = null
+                            )
+
+                            Spacer(Modifier.width(8.dp))
+
+                            Text(
+                                text = if (days == 0) {
+                                    stringResource(R.string.history_retention_unlimited)
+                                } else {
+                                    pluralStringResource(R.plurals.history_retention_days, days, days)
+                                }
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showHistoryRetentionDialog = false }) {
+                    Text(stringResource(R.string.ok))
+                }
+            }
+        )
     }
 
     if (showReadContactsPermissionRationale) {

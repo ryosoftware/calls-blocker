@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -43,12 +44,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -130,6 +133,8 @@ fun HistoryScreen(
     @SuppressLint("LocalContextResourcesRead")
     val monthNames = stringArrayResource(R.array.month_names)
     val history by viewModel.history.collectAsState()
+    val hasMore by viewModel.hasMore.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
     val blockedPhoneNumbers by viewModel.blockedPhoneNumbers.collectAsState()
     val allowedPhoneNumbers by viewModel.allowedPhoneNumbers.collectAsState()
     val isDeleting by viewModel.isDeleting.collectAsState()
@@ -147,13 +152,8 @@ fun HistoryScreen(
     val today = remember { LocalDate.now() }
     var collapsedHeaders by remember { mutableStateOf(setOf<HistoryHeader>()) }
 
-    val filteredHistory = remember(searchQuery, history) {
-        if (searchQuery.isBlank()) history
-        else history.filter { it.phoneNumber.contains(searchQuery) }
-    }
-
     val multiSelect = selectedIds.isNotEmpty()
-    val allSelected = multiSelect && selectedIds.size == filteredHistory.size
+    val allSelected = multiSelect && selectedIds.size == history.size
 
     fun toggleSelection(id: Long) {
         selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id
@@ -167,13 +167,13 @@ fun HistoryScreen(
         selectedIds = emptySet()
     }
 
-    LaunchedEffect(selectedIds, filteredHistory.size) {
+    LaunchedEffect(selectedIds, history.size) {
         if (multiSelect) {
             onMultiSelect(
                 selectedIds.size,
                 allSelected,
                 { selectedIds = emptySet() },
-                { selectedIds = filteredHistory.map { it.id }.toSet() },
+                { selectedIds = history.map { it.id }.toSet() },
                 { showDeleteConfirm = true }
             )
         } else {
@@ -192,13 +192,19 @@ fun HistoryScreen(
                 item {
                     OutlinedTextField(
                         value = searchQuery,
-                        onValueChange = { searchQuery = it },
+                        onValueChange = {
+                            searchQuery = it
+                            viewModel.setSearchQuery(it)
+                        },
                         placeholder = { Text(stringResource(R.string.search_numbers_hint)) },
                         singleLine = true,
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { searchQuery = "" }) {
+                                IconButton(onClick = {
+                                    searchQuery = ""
+                                    viewModel.setSearchQuery("")
+                                }) {
                                     Icon(Icons.Default.Close, contentDescription = null)
                                 }
                             }
@@ -208,23 +214,22 @@ fun HistoryScreen(
                 }
             }
 
-            if (history.isEmpty()) {
+            if (isLoading && history.isEmpty()) {
                 item {
-                    EmptyState(
-                        icon = Icons.Default.History,
-                        title = stringResource(R.string.history_empty)
-                    )
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
                 }
-            } else if (searchVisible && searchQuery.isNotBlank() && filteredHistory.isEmpty()) {
+            } else if (history.isEmpty()) {
                 item {
                     EmptyState(
-                        icon = Icons.Default.Search,
-                        title = stringResource(R.string.no_results)
+                        icon = if (searchQuery.isBlank()) Icons.Default.History else Icons.Default.Search,
+                        title = stringResource(if (searchQuery.isBlank()) R.string.history_empty else R.string.no_results)
                     )
                 }
             } else {
                 val groupedItems = buildList {
-                        val byHeader = filteredHistory.groupBy { getHistoryHeader(it.timeStamp, today) }
+                        val byHeader = history.groupBy { getHistoryHeader(it.timeStamp, today) }
 
                         fun addGroup(header: HistoryHeader) {
                             val entries = byHeader[header] ?: return
@@ -342,13 +347,33 @@ fun HistoryScreen(
                             )
                         }
                     }
+
+                    if (hasMore) {
+                        item(key = "load_more") {
+                            if (isLoading) {
+                                Box(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator()
+                                }
+                            } else {
+                                OutlinedButton(
+                                    onClick = { viewModel.loadMore() },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(stringResource(R.string.load_more))
+                                }
+                            }
+                        }
+                    }
             }
         }
     }
 
     if (showDeleteConfirm) {
-        val selectedEntries = remember(selectedIds, filteredHistory) {
-            filteredHistory.filter { it.id in selectedIds }
+        val selectedEntries = remember(selectedIds, history) {
+            history.filter { it.id in selectedIds }
         }
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
@@ -454,7 +479,11 @@ fun HistoryScreen(
         var alsoRemoveFromNumbers by remember(entryToDelete) { mutableStateOf(false) }
         var deleteAllForNumber by remember(entryToDelete) { mutableStateOf(false) }
 
-        val sameNumberCount = history.count { it.phoneNumber == entry.phoneNumber }
+        var sameNumberCount by remember(entry) { mutableIntStateOf(0) }
+
+        LaunchedEffect(entry) {
+            sameNumberCount = viewModel.countByPhoneNumber(entry.phoneNumber)
+        }
 
         AlertDialog(
             onDismissRequest = { entryToDelete = null },

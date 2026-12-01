@@ -272,6 +272,8 @@ class PostServiceWorker @AssistedInject constructor(
                     flags = flags
                 )
             )
+
+            historyRepository.prune(settingsManager.historyRetentionDays)
         }
 
         if (direction == Direction.INCOMING) {
