@@ -1,14 +1,10 @@
 # AGENTS.md — Calls Blocker
 
-Guidance for AI coding agents working in this repository. Read this file and `PLAN.md`
-before doing anything. `PLAN.md` is the source of truth for current work and progress.
+Guidance for AI coding agents working in this repository. Read this file before doing anything.
 
 ## Golden rules
 
 - **Never commit, amend, push, or open PRs.** The user reviews, tests and commits.
-- Work **one point of `PLAN.md` at a time**; stop after each point for manual testing.
-- Update the "Estado" of the point in `PLAN.md` when done.
-- Respect accepted decisions in `PLAN.md` (do not "fix" D2 or D3).
 - Do not add `android.permission.INTERNET` or network dependencies (privacy invariant).
 - Do not renumber `Reason`, `Action`, `Type`, `Direction`, `NumberType` codes or change
   `@SerialName` values: they are persisted in Room and JSON backups.

@@ -47,6 +47,11 @@ class BackupManager @Inject constructor(
         encodeDefaults = true
     }
 
+    private fun formatTimestamp(timeStamp: Long): String =
+        DateFormat.getDateTimeInstance(
+            DateFormat.MEDIUM, DateFormat.MEDIUM, Locale.getDefault()
+        ).format(Date(timeStamp))
+
     suspend fun backup(uri: Uri): Result<Unit> = runCatching {
         val settingsMap = settingsManager.exportPrefs().mapNotNull { (key, value) ->
             val element = when (value) {
@@ -68,12 +73,10 @@ class BackupManager @Inject constructor(
                     action = number.action.code,
                     type = number.type.code,
                     createdAt = number.createdAt,
+                    createdAtString = formatTimestamp(number.createdAt),
                 )
             },
             history = historyDao.getAllList().map { entry ->
-                val timestampString = DateFormat.getDateTimeInstance(
-                    DateFormat.MEDIUM, DateFormat.MEDIUM, Locale.getDefault()
-                ).format(Date(entry.timeStamp))
                 BackupData.BackupHistoryEntry(
                     phoneNumber = entry.phoneNumber,
                     type = entry.type.code,
@@ -81,13 +84,14 @@ class BackupManager @Inject constructor(
                     direction = entry.direction.code,
                     reason = entry.reason.code,
                     flags = entry.flags,
-                    timestampString = timestampString,
+                    timestampString = formatTimestamp(entry.timeStamp),
                 )
             },
             dismissedBlockSuggestions = blockSuggestionDao.getAllList().map { suggestion ->
                 BackupData.BackupBlockSuggestion(
                     phoneNumber = suggestion.phoneNumber,
                     dismissedAt = suggestion.dismissedAt,
+                    dismissedAtString = formatTimestamp(suggestion.dismissedAt),
                 )
             },
             scheduleRules = scheduleRuleDao.getAllList().map { rule ->
@@ -189,6 +193,7 @@ data class BackupData(
         val action: Int = Action.BLOCK.code,
         val type: Int = Type.EXACT_COINCIDENCE.code,
         @SerialName("created-at") val createdAt: Long,
+        @SerialName("created-at-string") val createdAtString: String = "",
     )
 
     @Serializable
@@ -206,6 +211,7 @@ data class BackupData(
     data class BackupBlockSuggestion(
         @SerialName("phone-number") val phoneNumber: String,
         @SerialName("dismissed-at") val dismissedAt: Long,
+        @SerialName("dismissed-at-string") val dismissedAtString: String = "",
     )
 
     @Serializable
