@@ -17,17 +17,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -42,12 +40,16 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ryosoftware.calls_blocker.Main.Companion.hasReadCallLogPermission
 import com.ryosoftware.calls_blocker.Main.Companion.hasReadContactsPermission
 import com.ryosoftware.calls_blocker.R
 import com.ryosoftware.calls_blocker.data.ContactGroup
 import com.ryosoftware.calls_blocker.data.db.ScheduleRule
 import com.ryosoftware.calls_blocker.service.BlockAllTileService
+import com.ryosoftware.calls_blocker.ui.screens.callblocking.CallLogPermissionRationaleDialog
+import com.ryosoftware.calls_blocker.ui.screens.callblocking.ContactsPermissionRationaleDialog
+import com.ryosoftware.calls_blocker.ui.screens.callblocking.DndAccessRationaleDialog
 import com.ryosoftware.calls_blocker.ui.screens.settings.AllowRepeatedCallsSection
 import com.ryosoftware.calls_blocker.ui.screens.settings.BlockingRulesSection
 import com.ryosoftware.calls_blocker.ui.screens.settings.CallLogRulesSection
@@ -59,34 +61,12 @@ fun CallBlockingRulesScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
-    val blockAllState = remember { mutableStateOf(viewModel.blockAll) }
-    var blockAll by blockAllState
-    val blockAllUntilState = remember { mutableLongStateOf(viewModel.blockAllUntil) }
-    var blockAllUntil by blockAllUntilState
-    var blockWhenDnd by remember { mutableStateOf(viewModel.blockWhenDnd) }
-    var blockWhenDndOnlyAlarmsOrSilent by remember { mutableStateOf(viewModel.blockWhenDndOnlyAlarmsOrSilent) }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
     var pendingDndToggle by remember { mutableStateOf<Boolean?>(null) }
     var showDndAccessRationale by remember { mutableStateOf(false) }
-    var blockHidden by remember { mutableStateOf(viewModel.blockHidden) }
-    var blockUnknown by remember { mutableStateOf(viewModel.blockUnknown) }
-    var blockInternational by remember { mutableStateOf(viewModel.blockInternational) }
-    var allowedCountryIsos by remember { mutableStateOf(viewModel.allowedCountryIsos) }
-    var blockGroups by remember { mutableStateOf(viewModel.blockGroups) }
-    var blockedGroupIds by remember { mutableStateOf(viewModel.blockedGroupIds) }
     var showCountryDialog by remember { mutableStateOf(false) }
-    var blockRepeated by remember { mutableStateOf(viewModel.blockRepeated) }
-    var repeatedCallCount by remember { mutableIntStateOf(viewModel.repeatedCallCount) }
-    var repeatedCallWindowMinutes by remember { mutableIntStateOf(viewModel.repeatedCallWindowMinutes) }
-    var allowRepeated by remember { mutableStateOf(viewModel.allowRepeated) }
-    var allowRepeatedCallCount by remember { mutableIntStateOf(viewModel.allowRepeatedCallCount) }
-    var allowRepeatedWindowMinutes by remember { mutableIntStateOf(viewModel.allowRepeatedCallWindowMinutes) }
-    var blockNotCalled by remember { mutableStateOf(viewModel.blockNotCalled) }
-    var notCalledWindowDays by remember { mutableIntStateOf(viewModel.notCalledWindowDays) }
-    var blockRejected by remember { mutableStateOf(viewModel.blockRejected) }
-    var rejectedWindowDays by remember { mutableIntStateOf(viewModel.rejectedWindowDays) }
-    var hasRequestedContacts by remember { mutableStateOf(viewModel.contactsPermissionRequested) }
     var showReadContactsPermissionRationale by remember { mutableStateOf(false) }
-    var hasRequestedCallsLog by remember { mutableStateOf(viewModel.callsLogPermissionRequested) }
     var showReadCallLogRationale by remember { mutableStateOf(false) }
     var pendingUnknownToggle by remember { mutableStateOf<Boolean?>(null) }
     var permissionCheckTrigger by remember { mutableIntStateOf(0) }
@@ -99,6 +79,20 @@ fun CallBlockingRulesScreen(
     var showScheduleRuleDialog by remember { mutableStateOf(false) }
     var editingScheduleRule by remember { mutableStateOf<ScheduleRule?>(null) }
     val scheduleRules by viewModel.scheduleRules.collectAsState()
+
+    var repeatedCallCount by remember { mutableIntStateOf(uiState.repeatedCallCount) }
+    var repeatedCallWindowMinutes by remember { mutableIntStateOf(uiState.repeatedCallWindowMinutes) }
+    var allowRepeatedCallCount by remember { mutableIntStateOf(uiState.allowRepeatedCallCount) }
+    var allowRepeatedWindowMinutes by remember { mutableIntStateOf(uiState.allowRepeatedCallWindowMinutes) }
+    var notCalledWindowDays by remember { mutableIntStateOf(uiState.notCalledWindowDays) }
+    var rejectedWindowDays by remember { mutableIntStateOf(uiState.rejectedWindowDays) }
+
+    LaunchedEffect(uiState.repeatedCallCount) { repeatedCallCount = uiState.repeatedCallCount }
+    LaunchedEffect(uiState.repeatedCallWindowMinutes) { repeatedCallWindowMinutes = uiState.repeatedCallWindowMinutes }
+    LaunchedEffect(uiState.allowRepeatedCallCount) { allowRepeatedCallCount = uiState.allowRepeatedCallCount }
+    LaunchedEffect(uiState.allowRepeatedCallWindowMinutes) { allowRepeatedWindowMinutes = uiState.allowRepeatedCallWindowMinutes }
+    LaunchedEffect(uiState.notCalledWindowDays) { notCalledWindowDays = uiState.notCalledWindowDays }
+    LaunchedEffect(uiState.rejectedWindowDays) { rejectedWindowDays = uiState.rejectedWindowDays }
 
     val contactsPermissionGranted = remember(permissionCheckTrigger) {
         context.hasReadContactsPermission()
@@ -123,14 +117,8 @@ fun CallBlockingRulesScreen(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
-            if (pendingUnknownToggle != null) {
-                blockUnknown = pendingUnknownToggle!!
-                viewModel.blockUnknown = pendingUnknownToggle!!
-            }
-            if (pendingGroupsToggle != null) {
-                blockGroups = pendingGroupsToggle!!
-                viewModel.blockGroups = pendingGroupsToggle!!
-            }
+            pendingUnknownToggle?.let { viewModel.updateBlockUnknown(it) }
+            pendingGroupsToggle?.let { viewModel.updateBlockGroups(it) }
         }
         pendingUnknownToggle = null
         pendingGroupsToggle = null
@@ -141,22 +129,10 @@ fun CallBlockingRulesScreen(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
-            if (pendingBlockRepeatedToggle != null) {
-                blockRepeated = pendingBlockRepeatedToggle!!
-                viewModel.blockRepeated = pendingBlockRepeatedToggle!!
-            }
-            if (pendingBlockNotCalledToggle != null) {
-                blockNotCalled = pendingBlockNotCalledToggle!!
-                viewModel.blockNotCalled = pendingBlockNotCalledToggle!!
-            }
-            if (pendingBlockRejectedToggle != null) {
-                blockRejected = pendingBlockRejectedToggle!!
-                viewModel.blockRejected = pendingBlockRejectedToggle!!
-            }
-            if (pendingAllowRepeatedToggle != null) {
-                allowRepeated = pendingAllowRepeatedToggle!!
-                viewModel.allowRepeated = pendingAllowRepeatedToggle!!
-            }
+            pendingBlockRepeatedToggle?.let { viewModel.updateBlockRepeated(it) }
+            pendingBlockNotCalledToggle?.let { viewModel.updateBlockNotCalled(it) }
+            pendingBlockRejectedToggle?.let { viewModel.updateBlockRejected(it) }
+            pendingAllowRepeatedToggle?.let { viewModel.updateAllowRepeated(it) }
         }
         pendingBlockRepeatedToggle = null
         pendingBlockNotCalledToggle = null
@@ -172,17 +148,18 @@ fun CallBlockingRulesScreen(
             override fun onReceive(context: Context, intent: Intent) {
                 if (intent.action == BlockAllTileService.ACTION_BLOCK_ALL_CHANGED) {
                     val blockAll = intent.getBooleanExtra(BlockAllTileService.EXTRA_VALUE, false)
-                    viewModel.blockAll = blockAll
-                    blockAllState.value = blockAll
-                    if (blockAll) {
-                        val blockAllUntil = intent.getLongExtra(BlockAllTileService.EXTRA_UNTIL, Long.MAX_VALUE)
-                        viewModel.blockAllUntil = blockAllUntil
-                        blockAllUntilState.value = blockAllUntil
+                    val blockAllUntil = if (blockAll) {
+                        intent.getLongExtra(BlockAllTileService.EXTRA_UNTIL, Long.MAX_VALUE)
+                    } else {
+                        null
                     }
-                    blockWhenDnd = intent.getBooleanExtra(BlockAllTileService.EXTRA_BLOCK_WHEN_DND, blockWhenDnd)
-                    viewModel.blockWhenDnd = blockWhenDnd
-                    blockInternational = intent.getBooleanExtra(BlockAllTileService.EXTRA_BLOCK_INTERNATIONAL, blockInternational)
-                    viewModel.blockInternational = blockInternational
+                    viewModel.onBlockAllChanged(blockAll, blockAllUntil)
+                    viewModel.updateBlockWhenDnd(
+                        intent.getBooleanExtra(BlockAllTileService.EXTRA_BLOCK_WHEN_DND, viewModel.uiState.value.blockWhenDnd)
+                    )
+                    viewModel.updateBlockInternational(
+                        intent.getBooleanExtra(BlockAllTileService.EXTRA_BLOCK_INTERNATIONAL, viewModel.uiState.value.blockInternational)
+                    )
                     permissionCheckTrigger++
                 }
             }
@@ -201,52 +178,42 @@ fun CallBlockingRulesScreen(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 permissionCheckTrigger++
+                viewModel.refreshUiState()
                 val dndAccessGranted = context.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted
                 if (dndAccessGranted && pendingDndToggle != null) {
-                    blockWhenDnd = pendingDndToggle!!
-                    viewModel.blockWhenDnd = pendingDndToggle!!
+                    viewModel.updateBlockWhenDnd(pendingDndToggle!!)
                     pendingDndToggle = null
                 }
                 val contactsGranted = context.hasReadContactsPermission()
                 if (contactsGranted) {
-                    if (pendingUnknownToggle != null) {
-                        blockUnknown = pendingUnknownToggle!!
-                        viewModel.blockUnknown = pendingUnknownToggle!!
+                    pendingUnknownToggle?.let {
+                        viewModel.updateBlockUnknown(it)
                         pendingUnknownToggle = null
                     }
-                    if (pendingGroupsToggle != null) {
-                        blockGroups = pendingGroupsToggle!!
-                        viewModel.blockGroups = pendingGroupsToggle!!
+                    pendingGroupsToggle?.let {
+                        viewModel.updateBlockGroups(it)
                         pendingGroupsToggle = null
                     }
                 }
                 val callLogGranted = context.hasReadCallLogPermission()
-                if (callLogGranted && pendingBlockRepeatedToggle != null) {
-                    blockRepeated = pendingBlockRepeatedToggle!!
-                    viewModel.blockRepeated = pendingBlockRepeatedToggle!!
-                    pendingBlockRepeatedToggle = null
+                if (callLogGranted) {
+                    pendingBlockRepeatedToggle?.let {
+                        viewModel.updateBlockRepeated(it)
+                        pendingBlockRepeatedToggle = null
+                    }
+                    pendingBlockNotCalledToggle?.let {
+                        viewModel.updateBlockNotCalled(it)
+                        pendingBlockNotCalledToggle = null
+                    }
+                    pendingBlockRejectedToggle?.let {
+                        viewModel.updateBlockRejected(it)
+                        pendingBlockRejectedToggle = null
+                    }
+                    pendingAllowRepeatedToggle?.let {
+                        viewModel.updateAllowRepeated(it)
+                        pendingAllowRepeatedToggle = null
+                    }
                 }
-                if (callLogGranted && pendingBlockNotCalledToggle != null) {
-                    blockNotCalled = pendingBlockNotCalledToggle!!
-                    viewModel.blockNotCalled = pendingBlockNotCalledToggle!!
-                    pendingBlockNotCalledToggle = null
-                }
-                if (callLogGranted && pendingBlockRejectedToggle != null) {
-                    blockRejected = pendingBlockRejectedToggle!!
-                    viewModel.blockRejected = pendingBlockRejectedToggle!!
-                    pendingBlockRejectedToggle = null
-                }
-                if (callLogGranted && pendingAllowRepeatedToggle != null) {
-                    allowRepeated = pendingAllowRepeatedToggle!!
-                    viewModel.allowRepeated = pendingAllowRepeatedToggle!!
-                    pendingAllowRepeatedToggle = null
-                }
-                blockAll = viewModel.blockAll
-                blockAllUntil = viewModel.blockAllUntil
-                blockWhenDnd = viewModel.blockWhenDnd
-                blockWhenDndOnlyAlarmsOrSilent = viewModel.blockWhenDndOnlyAlarmsOrSilent
-                blockInternational = viewModel.blockInternational
-                allowedCountryIsos = viewModel.allowedCountryIsos
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -260,23 +227,22 @@ fun CallBlockingRulesScreen(
             .verticalScroll(rememberScrollState())
     ) {
         AllowRepeatedCallsSection(
-            allowRepeated = allowRepeated,
+            allowRepeated = uiState.allowRepeated,
             onAllowRepeatedChange = { enabled ->
                 if (enabled && !callLogPermissionGranted) {
                     pendingAllowRepeatedToggle = true
                     showReadCallLogRationale = true
                 } else {
                     pendingAllowRepeatedToggle = null
-                    allowRepeated = enabled
-                    viewModel.allowRepeated = enabled
+                    viewModel.updateAllowRepeated(enabled)
                 }
             },
             allowRepeatedCallCount = allowRepeatedCallCount,
             onAllowRepeatedCallCountChange = { allowRepeatedCallCount = it },
-            onAllowRepeatedCallCountChangeFinished = { viewModel.allowRepeatedCallCount = allowRepeatedCallCount },
+            onAllowRepeatedCallCountChangeFinished = { viewModel.updateAllowRepeatedCallCount(allowRepeatedCallCount) },
             allowRepeatedWindowMinutes = allowRepeatedWindowMinutes,
             onAllowRepeatedWindowMinutesChange = { allowRepeatedWindowMinutes = it },
-            onAllowRepeatedWindowMinutesChangeFinished = { viewModel.allowRepeatedCallWindowMinutes = allowRepeatedWindowMinutes },
+            onAllowRepeatedWindowMinutesChangeFinished = { viewModel.updateAllowRepeatedCallWindowMinutes(allowRepeatedWindowMinutes) },
             callLogPermissionGranted = callLogPermissionGranted,
             onRequestCallLogPermission = { showReadCallLogRationale = true },
         )
@@ -296,72 +262,56 @@ fun CallBlockingRulesScreen(
         Spacer(Modifier.height(12.dp))
 
         BlockingRulesSection(
-            blockAll = blockAll,
-            blockAllUntil = blockAllUntil,
-            onBlockAllChange = {
-                blockAll = it
-                viewModel.blockAll = blockAll
-                blockAllUntil = Long.MAX_VALUE
-                viewModel.blockAllUntil = blockAllUntil
-            },
-            blockWhenDnd = blockWhenDnd,
+            blockAll = uiState.blockAll,
+            blockAllUntil = uiState.blockAllUntil,
+            onBlockAllChange = { viewModel.onBlockAllChanged(it, Long.MAX_VALUE) },
+            blockWhenDnd = uiState.blockWhenDnd,
             onBlockWhenDndChange = { enabled ->
                 if (enabled && !dndAccessGranted) {
                     pendingDndToggle = true
                     showDndAccessRationale = true
                 } else {
                     pendingDndToggle = null
-                    blockWhenDnd = enabled
-                    viewModel.blockWhenDnd = enabled
+                    viewModel.updateBlockWhenDnd(enabled)
                 }
             },
-            blockWhenDndOnlyAlarmsOrSilent = blockWhenDndOnlyAlarmsOrSilent,
-            onBlockWhenDndOnlyAlarmsOrSilentChange = { enabled ->
-                blockWhenDndOnlyAlarmsOrSilent = enabled
-                viewModel.blockWhenDndOnlyAlarmsOrSilent = enabled
-            },
+            blockWhenDndOnlyAlarmsOrSilent = uiState.blockWhenDndOnlyAlarmsOrSilent,
+            onBlockWhenDndOnlyAlarmsOrSilentChange = { viewModel.updateBlockWhenDndOnlyAlarmsOrSilent(it) },
             dndAccessGranted = dndAccessGranted,
             onRequestDndAccess = { showDndAccessRationale = true },
-            blockUnknown = blockUnknown,
+            blockUnknown = uiState.blockUnknown,
             onBlockUnknownChange = { enabled ->
                 if (enabled && !contactsPermissionGranted) {
                     pendingUnknownToggle = true
                     showReadContactsPermissionRationale = true
                 } else {
                     pendingUnknownToggle = null
-                    blockUnknown = enabled
-                    viewModel.blockUnknown = enabled
+                    viewModel.updateBlockUnknown(enabled)
                 }
             },
-            blockHidden = blockHidden,
-            onBlockHiddenChange = {
-                blockHidden = it
-                viewModel.blockHidden = it
-            },
-            blockGroups = blockGroups,
+            blockHidden = uiState.blockHidden,
+            onBlockHiddenChange = { viewModel.updateBlockHidden(it) },
+            blockGroups = uiState.blockGroups,
             onBlockGroupsChange = { enabled ->
                 if (enabled && !contactsPermissionGranted) {
                     pendingGroupsToggle = true
                     showReadContactsPermissionRationale = true
                 } else {
                     pendingGroupsToggle = null
-                    blockGroups = enabled
-                    viewModel.blockGroups = enabled
+                    viewModel.updateBlockGroups(enabled)
                 }
             },
-            blockedGroupIds = blockedGroupIds,
-            onBlockedGroupIdsChange = { blockedGroupIds = it; viewModel.blockedGroupIds = it },
-            blockInternational = blockInternational,
+            blockedGroupIds = uiState.blockedGroupIds,
+            onBlockedGroupIdsChange = { viewModel.updateBlockedGroupIds(it) },
+            blockInternational = uiState.blockInternational,
             onBlockInternationalChange = { enabled ->
-                blockInternational = enabled
-                viewModel.blockInternational = enabled
-                if (enabled && allowedCountryIsos.isEmpty() && viewModel.defaultCountryIso.isNotEmpty()) {
-                    allowedCountryIsos = viewModel.defaultCountryIso
-                    viewModel.allowedCountryIsos = viewModel.defaultCountryIso
+                viewModel.updateBlockInternational(enabled)
+                if (enabled && uiState.allowedCountryIsos.isEmpty() && uiState.defaultCountryIso.isNotEmpty()) {
+                    viewModel.updateAllowedCountryIsos(uiState.defaultCountryIso)
                 }
             },
-            allowedCountryIsos = allowedCountryIsos,
-            onAllowedCountryIsosChange = { allowedCountryIsos = it; viewModel.allowedCountryIsos = it },
+            allowedCountryIsos = uiState.allowedCountryIsos,
+            onAllowedCountryIsosChange = { viewModel.updateAllowedCountryIsos(it) },
             contactGroups = contactGroups,
             contactsPermissionGranted = contactsPermissionGranted,
             onRequestContactsPermission = { showReadContactsPermissionRationale = true },
@@ -373,51 +323,48 @@ fun CallBlockingRulesScreen(
         Spacer(Modifier.height(12.dp))
 
         CallLogRulesSection(
-            blockNotCalled = blockNotCalled,
+            blockNotCalled = uiState.blockNotCalled,
             onBlockNotCalledChange = { enabled ->
                 if (enabled && !callLogPermissionGranted) {
                     pendingBlockNotCalledToggle = true
                     showReadCallLogRationale = true
                 } else {
                     pendingBlockNotCalledToggle = null
-                    blockNotCalled = enabled
-                    viewModel.blockNotCalled = enabled
+                    viewModel.updateBlockNotCalled(enabled)
                 }
             },
             notCalledWindowDays = notCalledWindowDays,
             onNotCalledWindowDaysChange = { notCalledWindowDays = it },
-            onNotCalledWindowDaysChangeFinished = { viewModel.notCalledWindowDays = notCalledWindowDays },
-            blockRejected = blockRejected,
+            onNotCalledWindowDaysChangeFinished = { viewModel.updateNotCalledWindowDays(notCalledWindowDays) },
+            blockRejected = uiState.blockRejected,
             onBlockRejectedChange = { enabled ->
                 if (enabled && !callLogPermissionGranted) {
                     pendingBlockRejectedToggle = true
                     showReadCallLogRationale = true
                 } else {
                     pendingBlockRejectedToggle = null
-                    blockRejected = enabled
-                    viewModel.blockRejected = enabled
+                    viewModel.updateBlockRejected(enabled)
                 }
             },
             rejectedWindowDays = rejectedWindowDays,
             onRejectedWindowDaysChange = { rejectedWindowDays = it },
-            onRejectedWindowDaysChangeFinished = { viewModel.rejectedWindowDays = rejectedWindowDays },
-            blockRepeated = blockRepeated,
+            onRejectedWindowDaysChangeFinished = { viewModel.updateRejectedWindowDays(rejectedWindowDays) },
+            blockRepeated = uiState.blockRepeated,
             onBlockRepeatedChange = { enabled ->
                 if (enabled && !callLogPermissionGranted) {
                     pendingBlockRepeatedToggle = true
                     showReadCallLogRationale = true
                 } else {
                     pendingBlockRepeatedToggle = null
-                    blockRepeated = enabled
-                    viewModel.blockRepeated = enabled
+                    viewModel.updateBlockRepeated(enabled)
                 }
             },
             repeatedCallCount = repeatedCallCount,
             onRepeatedCallCountChange = { repeatedCallCount = it },
-            onRepeatedCallCountChangeFinished = { viewModel.repeatedCallCount = repeatedCallCount },
+            onRepeatedCallCountChangeFinished = { viewModel.updateRepeatedCallCount(repeatedCallCount) },
             repeatedCallWindowMinutes = repeatedCallWindowMinutes,
             onRepeatedCallWindowMinutesChange = { repeatedCallWindowMinutes = it },
-            onRepeatedCallWindowMinutesChangeFinished = { viewModel.repeatedCallWindowMinutes = repeatedCallWindowMinutes },
+            onRepeatedCallWindowMinutesChangeFinished = { viewModel.updateRepeatedCallWindowMinutes(repeatedCallWindowMinutes) },
             callLogPermissionGranted = callLogPermissionGranted,
             onRequestCallLogPermission = { showReadCallLogRationale = true },
         )
@@ -434,114 +381,66 @@ fun CallBlockingRulesScreen(
     }
 
     if (showDndAccessRationale) {
-        AlertDialog(
-            onDismissRequest = {
+        DndAccessRationaleDialog(
+            onConfirm = {
+                showDndAccessRationale = false
+                context.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+            },
+            onDismiss = {
                 showDndAccessRationale = false
                 pendingDndToggle = null
             },
-            title = { Text(stringResource(R.string.permission_notification_policy_rationale_title)) },
-            text = { Text(stringResource(R.string.permission_notification_policy_rationale_message)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showDndAccessRationale = false
-                    context.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
-                }) {
-                    Text(stringResource(R.string.open_settings))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    showDndAccessRationale = false
-                    pendingDndToggle = null
-                }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
         )
     }
 
     if (showReadContactsPermissionRationale) {
-        AlertDialog(
-            onDismissRequest = {
+        ContactsPermissionRationaleDialog(
+            onConfirm = {
+                showReadContactsPermissionRationale = false
+                val alreadyRequested = uiState.contactsPermissionRequested
+                viewModel.updateContactsPermissionRequested(true)
+                if (alreadyRequested) {
+                    context.startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                            data = "package:${context.packageName}".toUri()
+                        }
+                    )
+                } else {
+                    contactsPermissionLauncher.launch(Manifest.permission.READ_CONTACTS)
+                }
+            },
+            onDismiss = {
                 showReadContactsPermissionRationale = false
                 pendingUnknownToggle = null
                 pendingGroupsToggle = null
             },
-            title = { Text(stringResource(R.string.permission_read_contacts_rationale_title)) },
-            text = { Text(stringResource(R.string.permission_read_contacts_rationale_message)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showReadContactsPermissionRationale = false
-                    val alreadyRequested = hasRequestedContacts
-                    hasRequestedContacts = true
-                    viewModel.contactsPermissionRequested = true
-                    if (alreadyRequested) {
-                        context.startActivity(
-                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                data = "package:${context.packageName}".toUri()
-                            }
-                        )
-                    } else {
-                        contactsPermissionLauncher.launch(Manifest.permission.READ_CONTACTS)
-                    }
-                }) {
-                    Text(stringResource(R.string.ok))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    showReadContactsPermissionRationale = false
-                    pendingUnknownToggle = null
-                    pendingGroupsToggle = null
-                }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
         )
     }
 
     if (showReadCallLogRationale) {
-        AlertDialog(
-            onDismissRequest = {
+        CallLogPermissionRationaleDialog(
+            onConfirm = {
+                showReadCallLogRationale = false
+                val alreadyRequested = uiState.callsLogPermissionRequested
+                viewModel.updateCallsLogPermissionRequested(true)
+                if (alreadyRequested) {
+                    context.startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                            data = "package:${context.packageName}".toUri()
+                        }
+                    )
+                } else {
+                    @Suppress("InlinedApi")
+                    callLogPermissionLauncher.launch(Manifest.permission.READ_CALL_LOG)
+                }
+            },
+            onDismiss = {
                 showReadCallLogRationale = false
                 pendingBlockRepeatedToggle = null
                 pendingBlockNotCalledToggle = null
                 pendingBlockRejectedToggle = null
                 pendingAllowRepeatedToggle = null
             },
-            title = { Text(stringResource(R.string.permission_call_log_rationale_title)) },
-            text = { Text(stringResource(R.string.permission_call_log_rationale_message)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showReadCallLogRationale = false
-                    val alreadyRequested = hasRequestedCallsLog
-                    hasRequestedCallsLog = true
-                    viewModel.callsLogPermissionRequested = true
-                    if (alreadyRequested) {
-                        context.startActivity(
-                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                data = "package:${context.packageName}".toUri()
-                            }
-                        )
-                    } else {
-                        @Suppress("InlinedApi")
-                        callLogPermissionLauncher.launch(Manifest.permission.READ_CALL_LOG)
-                    }
-                }) {
-                    Text(stringResource(R.string.ok))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    showReadCallLogRationale = false
-                    pendingBlockRepeatedToggle = null
-                    pendingBlockNotCalledToggle = null
-                    pendingBlockRejectedToggle = null
-                    pendingAllowRepeatedToggle = null
-                }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
         )
     }
 
@@ -550,16 +449,15 @@ fun CallBlockingRulesScreen(
             title = stringResource(R.string.select_allowed_countries),
             getCountryName = viewModel::getCountryName,
             mode = CountryPickerMode.Multi(
-                selectedIsos = allowedCountryIsos.split(",")
+                selectedIsos = uiState.allowedCountryIsos.split(",")
                     .map { it.trim() }
                     .filter { it.isNotEmpty() }
                     .toSet(),
                 onSave = { isos ->
-                    allowedCountryIsos = isos.joinToString(",")
-                    viewModel.allowedCountryIsos = allowedCountryIsos
+                    viewModel.updateAllowedCountryIsos(isos.joinToString(","))
                     showCountryDialog = false
                 },
-                lockedIsos = if (viewModel.defaultCountryIso.isNotEmpty()) setOf(viewModel.defaultCountryIso) else emptySet()
+                lockedIsos = if (uiState.defaultCountryIso.isNotEmpty()) setOf(uiState.defaultCountryIso) else emptySet()
             ),
             onDismiss = { showCountryDialog = false },
         )
@@ -568,14 +466,13 @@ fun CallBlockingRulesScreen(
     if (showGroupDialog) {
         GroupSelectionDialog(
             groups = contactGroups,
-            selectedIds = blockedGroupIds.split(",")
+            selectedIds = uiState.blockedGroupIds.split(",")
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
                 .mapNotNull { it.toLongOrNull() }
                 .toSet(),
             onSave = { ids ->
-                blockedGroupIds = ids.joinToString(",")
-                viewModel.blockedGroupIds = blockedGroupIds
+                viewModel.updateBlockedGroupIds(ids.joinToString(","))
                 showGroupDialog = false
             },
             onDismiss = { showGroupDialog = false },

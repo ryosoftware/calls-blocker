@@ -267,28 +267,98 @@ class SettingsViewModel @Inject constructor(
         refreshUiState()
     }
 
+    fun updateBlockUnknown(value: Boolean) {
+        settingsManager.blockUnknown = value
+        refreshUiState()
+    }
+
+    fun updateBlockHidden(value: Boolean) {
+        settingsManager.blockHidden = value
+        refreshUiState()
+    }
+
+    fun updateBlockWhenDnd(value: Boolean) {
+        settingsManager.blockWhenDnd = value
+        refreshUiState()
+    }
+
+    fun updateBlockWhenDndOnlyAlarmsOrSilent(value: Boolean) {
+        settingsManager.blockWhenDndOnlyAlarmsOrSilent = value
+        refreshUiState()
+    }
+
+    fun updateBlockInternational(value: Boolean) {
+        settingsManager.blockInternational = value
+        refreshUiState()
+    }
+
+    fun updateAllowedCountryIsos(value: String) {
+        settingsManager.allowedCountryIsos = value
+        refreshUiState()
+    }
+
+    fun updateBlockGroups(value: Boolean) {
+        settingsManager.blockGroups = value
+        refreshUiState()
+    }
+
+    fun updateBlockedGroupIds(value: String) {
+        settingsManager.blockedGroupIds = value
+        refreshUiState()
+    }
+
+    fun updateBlockRepeated(value: Boolean) {
+        settingsManager.blockRepeated = value
+        refreshUiState()
+    }
+
+    fun updateRepeatedCallCount(value: Int) {
+        settingsManager.repeatedCallCount = value
+        refreshUiState()
+    }
+
+    fun updateRepeatedCallWindowMinutes(value: Int) {
+        settingsManager.repeatedCallWindowMinutes = value
+        refreshUiState()
+    }
+
+    fun updateAllowRepeated(value: Boolean) {
+        settingsManager.allowRepeated = value
+        refreshUiState()
+    }
+
+    fun updateAllowRepeatedCallCount(value: Int) {
+        settingsManager.allowRepeatedCallCount = value
+        refreshUiState()
+    }
+
+    fun updateAllowRepeatedCallWindowMinutes(value: Int) {
+        settingsManager.allowRepeatedCallWindowMinutes = value
+        refreshUiState()
+    }
+
+    fun updateBlockNotCalled(value: Boolean) {
+        settingsManager.blockNotCalled = value
+        refreshUiState()
+    }
+
+    fun updateNotCalledWindowDays(value: Int) {
+        settingsManager.notCalledWindowDays = value
+        refreshUiState()
+    }
+
+    fun updateBlockRejected(value: Boolean) {
+        settingsManager.blockRejected = value
+        refreshUiState()
+    }
+
+    fun updateRejectedWindowDays(value: Int) {
+        settingsManager.rejectedWindowDays = value
+        refreshUiState()
+    }
+
     @Inject
     lateinit var callScreeningLogic: Logic
-
-    var isLoggingToFile by settingsManager::isLoggingToFile
-    var blockUnknown by settingsManager::blockUnknown
-    var blockHidden by settingsManager::blockHidden
-    var blockAll by settingsManager::blockAll
-
-    var blockAllUntil by settingsManager::blockAllUntil
-    var blockWhenDnd by settingsManager::blockWhenDnd
-    var blockWhenDndPaused by settingsManager::blockWhenDndPaused
-    var blockWhenDndOnlyAlarmsOrSilent by settingsManager::blockWhenDndOnlyAlarmsOrSilent
-    var scheduleBlockingPausedUntil by settingsManager::scheduleBlockingPausedUntil
-    var blockInternational by settingsManager::blockInternational
-    var allowedCountryIsos by settingsManager::allowedCountryIsos
-    var contactsPermissionRequested by settingsManager::contactsPermissionRequested
-    var callsLogPermissionRequested by settingsManager::callsLogPermissionRequested
-    var notificationsPermissionRequested by settingsManager::notificationsPermissionRequested
-    var skipCallLog by settingsManager::skipCallLog
-    var skipMissedCallNotification by settingsManager::skipMissedCallNotification
-    var silenceInsteadOfHangup by settingsManager::silenceInsteadOfHangup
-    var defaultCountryIso by settingsManager::defaultCountryIso
 
     fun checkScreeningStatus() {
         viewModelScope.launch {
@@ -306,20 +376,6 @@ class SettingsViewModel @Inject constructor(
         return roleManager?.isRoleHeld(ROLE_CALL_SCREENING) == true
     }
 
-    var blockGroups by settingsManager::blockGroups
-    var blockedGroupIds by settingsManager::blockedGroupIds
-    var blockRepeated by settingsManager::blockRepeated
-    var repeatedCallCount by settingsManager::repeatedCallCount
-    var repeatedCallWindowMinutes by settingsManager::repeatedCallWindowMinutes
-    var allowRepeated by settingsManager::allowRepeated
-    var allowRepeatedCallCount by settingsManager::allowRepeatedCallCount
-    var allowRepeatedCallWindowMinutes by settingsManager::allowRepeatedCallWindowMinutes
-    var blockNotCalled by settingsManager::blockNotCalled
-    var notCalledWindowDays by settingsManager::notCalledWindowDays
-    var blockRejected by settingsManager::blockRejected
-    var rejectedWindowDays by settingsManager::rejectedWindowDays
-    var historyRetentionDays by settingsManager::historyRetentionDays
-
     fun updateHistoryRetentionDays(days: Int) {
         settingsManager.historyRetentionDays = days
         refreshUiState()
@@ -327,16 +383,6 @@ class SettingsViewModel @Inject constructor(
             historyRepository.prune(days)
         }
     }
-    var notifyBlockedCallsByExactCoincidence by settingsManager::notifyBlockedCallsByExactCoincidence
-    var notifyBlockedCallsByPrefix by settingsManager::notifyBlockedCallsByPrefix
-    var notifySuggestionsFromContacts by settingsManager::notifySuggestionsFromContacts
-    var findMyPhoneEnabled by settingsManager::findMyPhoneEnabled
-    var findMyPhonePhoneNumbers by settingsManager::findMyPhonePhoneNumbers
-    var findMyPhoneCallCount by settingsManager::findMyPhoneCallCount
-    var findMyPhoneWindowMinutes by settingsManager::findMyPhoneWindowMinutes
-    var findMyPhoneRingtoneUri by settingsManager::findMyPhoneRingtoneUri
-    var findMyPhoneVibrationPattern by settingsManager::findMyPhoneVibrationPattern
-
     fun isInScheduleBlock(): Boolean = scheduleRuleRepository.isInScheduleBlock()
 
     fun isDndActive(): Boolean = settingsManager.isDndActive()
@@ -412,7 +458,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     suspend fun importNumbers(uri: Uri, options: ImportOptions): ImportResult {
-        val result = CommaSeparatedImporter(logger).import(context, uri, defaultCountryIso, options)
+        val result = CommaSeparatedImporter(logger).import(context, uri, settingsManager.defaultCountryIso, options)
         val allNumbers = numberDao.getAllList()
         val existingBlockedExact = allNumbers.filter { it.action == Action.BLOCK && it.type == Type.EXACT_COINCIDENCE }.map { it.phoneNumber }.toSet()
         val existingBlockedPrefix = allNumbers.filter { it.action == Action.BLOCK && it.type == Type.PREFIX }.map { it.phoneNumber }.toSet()
