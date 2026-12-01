@@ -22,8 +22,8 @@ android {
         minSdk = 30
         targetSdk = compileSdk
 
-        versionCode = 27
-        versionName = "1.27"
+        versionCode = 28
+        versionName = "1.28"
 
         buildConfigField(
             "String",
