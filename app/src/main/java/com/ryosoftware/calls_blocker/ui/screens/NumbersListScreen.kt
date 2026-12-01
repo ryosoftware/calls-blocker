@@ -59,6 +59,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,6 +74,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import kotlinx.coroutines.launch
 import com.ryosoftware.calls_blocker.Main.Companion.hasReadCallLogPermission
 import com.ryosoftware.calls_blocker.PhoneUtils
 import com.ryosoftware.calls_blocker.R
@@ -101,6 +103,7 @@ fun NumbersListScreen(
     onMultiSelect: (Int, Boolean, () -> Unit, () -> Unit, () -> Unit) -> Unit = { _, _, _, _, _ -> },
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val logger = viewModel.logger
     val blockedNumbersCount by viewModel.blockedNumbersCount.collectAsState()
     val allowedNumbersCount by viewModel.allowedNumbersCount.collectAsState()
@@ -468,10 +471,12 @@ fun NumbersListScreen(
             onMultiSelect = { entries, action ->
                 if (entries.isNotEmpty()) {
                     val phoneNumbers = entries.map { it.phoneNumber }.distinct()
-                    phoneNumbers.forEach { phoneNumber ->
-                        when (action) {
-                            "block" -> viewModel.addNumber(phoneNumber, "", Action.BLOCK, Type.EXACT_COINCIDENCE)
-                            "allow" -> viewModel.addNumber(phoneNumber, "", Action.ALLOW, Type.EXACT_COINCIDENCE)
+                    scope.launch {
+                        phoneNumbers.forEach { phoneNumber ->
+                            when (action) {
+                                "block" -> viewModel.addNumber(phoneNumber, "", Action.BLOCK, Type.EXACT_COINCIDENCE)
+                                "allow" -> viewModel.addNumber(phoneNumber, "", Action.ALLOW, Type.EXACT_COINCIDENCE)
+                            }
                         }
                     }
                 }
@@ -496,8 +501,10 @@ fun NumbersListScreen(
                 showAddDialog = false
             },
             onConfirm = { number, description, action, type ->
-                if (viewModel.addNumber(number, description, action, type)) {
-                    showAddDialog = false
+                scope.launch {
+                    if (viewModel.addNumber(number, description, action, type)) {
+                        showAddDialog = false
+                    }
                 }
             }
         )

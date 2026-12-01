@@ -54,7 +54,7 @@ class NumbersViewModel @Inject constructor(
     private val _addNumberError = MutableStateFlow<AddNumberError?>(null)
     val addNumberError: StateFlow<AddNumberError?> = _addNumberError.asStateFlow()
 
-    fun addNumber(phoneNumber: String, description: String, action: Action, type: Type): Boolean {
+    suspend fun addNumber(phoneNumber: String, description: String, action: Action, type: Type): Boolean {
         if (type == Type.EXACT_COINCIDENCE) {
             val isDuplicate = repo.isIncomingAddedExact(phoneNumber)
             if (isDuplicate) {
@@ -69,9 +69,7 @@ class NumbersViewModel @Inject constructor(
             }
         }
         _addNumberError.value = null
-        viewModelScope.launch {
-            repo.add(phoneNumber, description, action, type)
-        }
+        repo.add(phoneNumber, description, action, type)
         return true
     }
 

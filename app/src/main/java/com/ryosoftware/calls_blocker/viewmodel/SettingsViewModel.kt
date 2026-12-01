@@ -23,6 +23,7 @@ import com.ryosoftware.calls_blocker.data.importexport.ImportOptions
 import com.ryosoftware.calls_blocker.data.importexport.ImportResult
 import com.ryosoftware.calls_blocker.data.importexport.ImportStatus
 import com.ryosoftware.calls_blocker.data.db.ScheduleRule
+import com.ryosoftware.calls_blocker.data.repository.NumberRepository
 import com.ryosoftware.calls_blocker.data.repository.ScheduleRuleRepository
 import com.ryosoftware.calls_blocker.service.callsblocker.Logic
 import com.ryosoftware.calls_blocker.data.db.Reason
@@ -59,6 +60,7 @@ class SettingsViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val countryNameProvider: CountryNameProvider,
     private val scheduleRuleRepository: ScheduleRuleRepository,
+    private val numberRepository: NumberRepository,
     private val numberDao: NumberDao,
     val logger: com.ryosoftware.calls_blocker.Logger,
 ) : ViewModel() {
@@ -166,7 +168,10 @@ class SettingsViewModel @Inject constructor(
     fun restore(uri: Uri) {
         viewModelScope.launch {
             backupManager.restore(uri)
-                .onSuccess { _backupEvent.emit(BackupEvent.RestoreSuccess) }
+                .onSuccess {
+                    numberRepository.refresh()
+                    _backupEvent.emit(BackupEvent.RestoreSuccess)
+                }
                 .onFailure { _backupEvent.emit(BackupEvent.Error(it.message ?: "Unknown error")) }
         }
     }

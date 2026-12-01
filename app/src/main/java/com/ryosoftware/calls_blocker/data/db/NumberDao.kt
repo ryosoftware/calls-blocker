@@ -9,8 +9,8 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface NumberDao {
-    @Query("SELECT * FROM numbers WHERE action = :action AND type = :type ORDER BY phone_number ASC LIMIT :limit OFFSET :offset")
-    suspend fun getByTypeBatch(action: Action, type: Type, limit: Int, offset: Int): List<Number>
+    @Query("SELECT * FROM numbers WHERE action = :action AND type = :type ORDER BY phone_number ASC")
+    fun getByType(action: Action, type: Type): Flow<List<Number>>
 
     @Query("SELECT * FROM numbers")
     suspend fun getAllList(): List<Number>
