@@ -44,6 +44,7 @@ internal fun NumbersList(
     onToggleSelection: (Long) -> Unit,
     onEditDescription: (Number) -> Unit,
     onRemove: (Number) -> Unit,
+    onCall: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val multiSelect = selectedIds.isNotEmpty()
@@ -115,7 +116,8 @@ internal fun NumbersList(
                         }
                     },
                     onEditDescription = { onEditDescription(number) },
-                    onRemove = { onRemove(number) }
+                    onRemove = { onRemove(number) },
+                    onCall = onCall,
                 )
             }
         }

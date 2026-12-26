@@ -70,6 +70,12 @@ class Main : Application(), Configuration.Provider {
             Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
                     ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
+        fun Context.hasTelephony(): Boolean =
+            packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)
+
+        fun Context.hasCallPhonePermission(): Boolean =
+            ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
+
         fun Context.requestIgnoreBatteryOptimizationsPermission() {
             @SuppressLint("BatteryLife")
             val intent = Intent(

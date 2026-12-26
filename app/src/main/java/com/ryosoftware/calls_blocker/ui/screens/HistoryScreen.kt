@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.ryosoftware.calls_blocker.data.db.HistoryEntry
 import com.ryosoftware.calls_blocker.ui.components.DeletingDialog
+import com.ryosoftware.calls_blocker.ui.rememberCallPhoneNumber
 import com.ryosoftware.calls_blocker.ui.screens.history.ActionConfirmDialog
 import com.ryosoftware.calls_blocker.ui.screens.history.BlockHiddenDialog
 import com.ryosoftware.calls_blocker.ui.screens.history.DeleteEntryDialog
@@ -32,6 +33,7 @@ fun HistoryScreen(
     val allowedPhoneNumbers by viewModel.allowedPhoneNumbers.collectAsState()
     val isDeleting by viewModel.isDeleting.collectAsState()
     val blockHidden by viewModel.blockHidden.collectAsState()
+    val onCall = rememberCallPhoneNumber()
 
     var selectedIds by remember { mutableStateOf(setOf<Long>()) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -91,6 +93,7 @@ fun HistoryScreen(
         onAllow = { pendingAction = HistoryAction.ALLOW to it },
         onUnallow = { pendingAction = HistoryAction.UNALLOW to it },
         onDeleteEntry = { entryToDelete = it },
+        onCall = onCall,
     )
 
     if (showDeleteConfirm) {

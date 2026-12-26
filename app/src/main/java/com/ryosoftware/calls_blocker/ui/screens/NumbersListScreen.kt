@@ -24,6 +24,7 @@ import com.ryosoftware.calls_blocker.data.db.Action
 import com.ryosoftware.calls_blocker.data.db.Number
 import com.ryosoftware.calls_blocker.data.db.Type
 import com.ryosoftware.calls_blocker.ui.components.DeletingDialog
+import com.ryosoftware.calls_blocker.ui.rememberCallPhoneNumber
 import com.ryosoftware.calls_blocker.ui.screens.numbers.DeleteSelectedNumbersDialog
 import com.ryosoftware.calls_blocker.ui.screens.numbers.EditDescriptionDialog
 import com.ryosoftware.calls_blocker.ui.screens.numbers.NumbersFab
@@ -40,6 +41,7 @@ fun NumbersListScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val onCall = rememberCallPhoneNumber()
     val blockedNumbersCount by viewModel.blockedNumbersCount.collectAsState()
     val allowedNumbersCount by viewModel.allowedNumbersCount.collectAsState()
     val manualBlocks by viewModel.incomingExactBlocks.collectAsState()
@@ -163,6 +165,7 @@ fun NumbersListScreen(
                 },
                 onEditDescription = { pendingEditDescription = it },
                 onRemove = { pendingRemoveEntry = it },
+                onCall = onCall,
             )
         }
     }

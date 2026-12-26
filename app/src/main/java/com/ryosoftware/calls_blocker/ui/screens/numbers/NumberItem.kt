@@ -3,7 +3,6 @@ package com.ryosoftware.calls_blocker.ui.screens.numbers
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.combinedClickable
@@ -36,13 +35,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
+import com.ryosoftware.calls_blocker.Main.Companion.hasTelephony
 import com.ryosoftware.calls_blocker.PhoneUtils
 import com.ryosoftware.calls_blocker.R
 import com.ryosoftware.calls_blocker.data.Country
@@ -66,6 +64,7 @@ internal fun NumberItem(
     onClick: () -> Unit,
     onEditDescription: () -> Unit,
     onRemove: () -> Unit,
+    onCall: (String) -> Unit,
 ) {
     val countryInfo = remember(number.phoneNumber) {
         findCountryByPhoneNumber(number.phoneNumber)
@@ -201,14 +200,8 @@ internal fun NumberItem(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.End
                 ) {
-                    if (number.type == Type.EXACT_COINCIDENCE) {
-                        val callContext = LocalContext.current
-                        IconButton(onClick = {
-                            val intent = Intent(Intent.ACTION_DIAL).apply {
-                                data = "tel:${number.phoneNumber}".toUri()
-                            }
-                            callContext.startActivity(intent)
-                        }) {
+                    if (number.type == Type.EXACT_COINCIDENCE && context.hasTelephony()) {
+                        IconButton(onClick = { onCall(number.phoneNumber) }) {
                             Icon(
                                 imageVector = Icons.Default.Phone,
                                 contentDescription = stringResource(R.string.call),

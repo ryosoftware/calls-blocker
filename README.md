@@ -32,6 +32,7 @@
 - **Find My Phone** — Trusted numbers can trigger a loud ringing alarm, even on silent mode, with a full-screen "I found it!" button.
 - **Quick Settings Tile** — Shortcut to Block All incoming calls in the status bar
 - **Blocking History** — Every screened call is logged, grouped by date, with CSV export and one-tap unblock.
+- **Call From Lists** — Call any exact number from the lists or call history. Hidden on devices without telephony support; requests `CALL_PHONE` when needed and falls back to the dialer if denied.
 - **CSV Import** — Bulk import numbers to block/allow.
 - **Full Backup & Restore** — JSON export/import of all settings, lists, and history.
 - **Block Suggestions** — Get a notification when an unknown number rings through, with quick action buttons.

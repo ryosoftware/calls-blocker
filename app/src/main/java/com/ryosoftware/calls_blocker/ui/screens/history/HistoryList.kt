@@ -104,6 +104,7 @@ internal fun HistoryList(
     onAllow: (String) -> Unit,
     onUnallow: (String) -> Unit,
     onDeleteEntry: (HistoryEntry) -> Unit,
+    onCall: (String) -> Unit,
 ) {
     val monthNames = stringArrayResource(R.array.month_names)
     val today = remember { LocalDate.now() }
@@ -269,7 +270,8 @@ internal fun HistoryList(
                             onUnblock = { onUnblock(item.entry.phoneNumber) },
                             onAllow = { onAllow(item.entry.phoneNumber) },
                             onUnallow = { onUnallow(item.entry.phoneNumber) },
-                            onDelete = { onDeleteEntry(item.entry) }
+                            onDelete = { onDeleteEntry(item.entry) },
+                            onCall = onCall,
                         )
                     }
                 }

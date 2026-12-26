@@ -3,7 +3,6 @@ package com.ryosoftware.calls_blocker.ui.screens.history
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.combinedClickable
@@ -43,7 +42,7 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
+import com.ryosoftware.calls_blocker.Main.Companion.hasTelephony
 import com.ryosoftware.calls_blocker.PhoneUtils
 import com.ryosoftware.calls_blocker.R
 import com.ryosoftware.calls_blocker.data.Country
@@ -81,7 +80,8 @@ internal fun HistoryItem(
     onUnblock: () -> Unit,
     onAllow: () -> Unit,
     onUnallow: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onCall: (String) -> Unit,
 ) {
     fun Int.flagsToText(context: Context): String? {
         val labels = mutableListOf<String>()
@@ -264,13 +264,8 @@ internal fun HistoryItem(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.End
                 ) {
-                    if (entry.phoneNumber.isNotEmpty()) {
-                        IconButton(onClick = {
-                            val intent = Intent(Intent.ACTION_DIAL).apply {
-                                data = "tel:${entry.phoneNumber}".toUri()
-                            }
-                            context.startActivity(intent)
-                        }) {
+                    if (entry.phoneNumber.isNotEmpty() && context.hasTelephony()) {
+                        IconButton(onClick = { onCall(entry.phoneNumber) }) {
                             Icon(
                                 imageVector = Icons.Default.Phone,
                                 contentDescription = stringResource(R.string.call),

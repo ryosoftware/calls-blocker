@@ -22,8 +22,8 @@ android {
         minSdk = 30
         targetSdk = compileSdk
 
-        versionCode = 28
-        versionName = "1.28"
+        versionCode = 29
+        versionName = "1.29"
 
         buildConfigField(
             "String",
@@ -62,8 +62,8 @@ kotlin {
 }
 
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2026.11.01"))
-    implementation("androidx.compose.foundation:foundation:1.13.0")
+    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
+    implementation("androidx.compose.foundation:foundation:1.13.1")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
@@ -72,18 +72,18 @@ dependencies {
     implementation("androidx.hilt:hilt-common:1.4.0")
     implementation("androidx.hilt:hilt-work:1.4.0")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
-    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.activity:activity-compose:1.13.1")
     implementation("androidx.navigation:navigation-compose:2.10.2")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
-    implementation("androidx.core:core-ktx:1.19.1")
-    implementation("com.googlecode.libphonenumber:libphonenumber:9.0.44")
-    implementation("com.google.errorprone:error_prone_annotations:2.53.0")
+    implementation("androidx.core:core-ktx:1.20.0")
+    implementation("com.googlecode.libphonenumber:libphonenumber:9.0.46")
+    implementation("com.google.errorprone:error_prone_annotations:2.54.0")
     implementation("androidx.room:room-runtime:2.8.5")
     implementation("androidx.room:room-ktx:2.8.5")
     ksp("androidx.room:room-compiler:2.8.5")
-    implementation("com.google.dagger:hilt-android:2.60.1")
-    ksp("com.google.dagger:hilt-compiler:2.60.1")
+    implementation("com.google.dagger:hilt-android:2.61")
+    ksp("com.google.dagger:hilt-compiler:2.61")
     ksp("androidx.hilt:hilt-compiler:1.4.0")
     implementation("androidx.hilt:hilt-navigation-compose:1.4.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
