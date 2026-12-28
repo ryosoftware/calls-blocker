@@ -143,16 +143,6 @@ internal fun NumberItem(
                         )
                     }
 
-                    Spacer(Modifier.height(8.dp))
-
-                    Text(
-                        text = stringResource(when (number.type) {
-                            Type.EXACT_COINCIDENCE -> R.string.label_exact
-                            Type.PREFIX -> R.string.label_prefix
-                        }),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
 
                     if (isFindMyPhoneNumber) {
                         Spacer(Modifier.height(8.dp))
