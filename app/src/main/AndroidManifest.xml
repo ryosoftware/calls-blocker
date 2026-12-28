@@ -69,6 +69,13 @@
 
         </activity>
 
+        <activity
+            android:name=".ui.activities.BlockSuggestionActivity"
+            android:taskAffinity="${applicationId}.BlockSuggestion"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@style/Theme.CallsBlocker.Transparent" />
+
         <service
             android:name=".service.CallsBlockerService"
             android:exported="true"

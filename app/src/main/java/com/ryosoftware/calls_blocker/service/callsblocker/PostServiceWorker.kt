@@ -143,12 +143,12 @@ class PostServiceWorker @AssistedInject constructor(
 
         val formattedNumber = getNotificationNumber(phoneNumber)
 
-        val blockIntent = Intent(applicationContext, SuggestionNotificationActionsReceiver::class.java).apply {
-            action = SuggestionNotificationActionsReceiver.ACTION_BLOCK
-            putExtra(SuggestionNotificationActionsReceiver.EXTRA_PHONE_NUMBER, phoneNumber)
-            putExtra(SuggestionNotificationActionsReceiver.EXTRA_NOTIFICATION_ID, notificationId)
+        val blockIntent = Intent(applicationContext, com.ryosoftware.calls_blocker.ui.activities.BlockSuggestionActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            putExtra(com.ryosoftware.calls_blocker.ui.activities.BlockSuggestionActivity.EXTRA_PHONE_NUMBER, phoneNumber)
+            putExtra(com.ryosoftware.calls_blocker.ui.activities.BlockSuggestionActivity.EXTRA_NOTIFICATION_ID, notificationId)
         }
-        val blockPendingIntent = PendingIntent.getBroadcast(
+        val blockPendingIntent = PendingIntent.getActivity(
             applicationContext, phoneNumber.hashCode(), blockIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
